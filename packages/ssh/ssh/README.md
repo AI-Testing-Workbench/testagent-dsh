@@ -54,6 +54,8 @@ Pass the verified `ctx.ssh.ptcLaunch` as the `launch` configuration of [`NodePtc
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
+The helper dispatches `fs.patch`, `fs.delete`, and `fs.move` through its sandboxed filesystem provider; strict schemas validate hunks, source/destination guards, and complete or partial move outcomes. Hunk payloads share the connection frame limit.
+
 <details>
 <summary>Implementation internals — click to expand</summary>
 
@@ -77,7 +79,6 @@ The connection disables the helper’s SIGUSR1 debugger activation: the script i
 ## Further Exploration
 
 - [SSH subsystem](../../../docs/subsystems/ssh.md) — execution coordinates, transport semantics and lifecycle ownership.
-- [POSIX SSH decision](../../../.agents/notes/implemented/architecture/2026-09-11-posix-ssh-runtime.md) — rationale, alternatives and required verification.
 
 -----
 

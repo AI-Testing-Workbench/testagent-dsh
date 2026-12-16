@@ -1,23 +1,24 @@
 /** Browser-safe request, result, and lifecycle vocabulary for the Session Remote service. */
 
 import type {} from '@deepseek-ai/dsh-agent/types'
-import type { NativeFileApplication } from '@deepseek-ai/dsh-native-command/types'
 import type {
-  AttachmentIdType, ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
+  ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,
 } from '@deepseek-ai/dsh-attachment'
 import type { Branded } from '@deepseek-ai/dsh-brand'
-import type { LlmAttemptId, MessageId } from '@deepseek-ai/dsh-llm/brand'
+import type { LlmAttemptId, MessageId } from '@deepseek-ai/dsh-llm/types'
 import type { TextBlock } from '@deepseek-ai/dsh-llm'
-import type { SessionId, SessionSeqCursor } from '@deepseek-ai/dsh-session/types'
+import type { SessionId, SessionOrigin, SessionSeq, SessionSeqCursor } from '@deepseek-ai/dsh-session/types'
 import type { SessionProjectionMap, SessionProjectionSummaryExcluded, SessionProjectionSummaryValues } from '@deepseek-ai/dsh-session-projection/types'
 import type { Principal } from '@deepseek-ai/dsh-typert-protocol'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 
+export type { SessionListMetadata } from '@deepseek-ai/dsh-session-query/types'
+
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
-    /** Persisted facts used to summarize a Session without activating it. */
-    sessionListMetadata: SessionListMetadata
+    /** Eligible latest failed turn/end for an empty prompt, or null. */
+    conversationContinuation: SessionSeq | null
     /**
      * Image-intake limits enforced by the Session prompt endpoint. Boot
      * constant, excluded from Session summary payloads: every Session shares
@@ -27,18 +28,11 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   }
 }
 
-/** Persisted hints used to summarize a cold Session. */
-export interface SessionListMetadata {
-  /** Whether the folded prefix contains no turn. */
-  readonly blank: boolean
-  /** Latest human-authored prompt time in the folded prefix. */
-  readonly lastPromptAt: number | null
-}
-
 /**
- * Every available summary wire value a Session-list row carries as partial,
- * possibly stale hints. The block omits the keys whose unit declares
- * `summary: false`. `kind` and `asOfSeq` are independent facts: `kind` says
+ * Summary wire values a Session-list row carries. A `sequenced` block carries
+ * every summary key computed at its `asOfSeq`; a `cached` block carries the
+ * values the persisted cache holds and may omit keys or trail the Session.
+ * The block omits the keys whose unit declares `summary: false`. `kind` and `asOfSeq` are independent facts: `kind` says
  * which sequence space `asOfSeq` belongs to, and therefore how a client may
  * merge the block; `asOfSeq` is the producer's watermark in that space.
  */
@@ -91,50 +85,6 @@ export interface ModelSelection {
   readonly reasoningEffort?: string
 }
 
-/** One adapter-owned reasoning effort for an exact model route. */
-export interface ModelReasoningEffort {
-  readonly id: string
-  readonly name: string
-  readonly description?: string
-}
-
-/** Selectable reasoning metadata for one exact model route. */
-export interface ModelReasoning {
-  readonly efforts: readonly ModelReasoningEffort[]
-  readonly defaultEffort?: string
-}
-
-/** One model displayed inside its provider group. */
-export interface ModelCatalogModel {
-  readonly id: string
-  readonly name: string
-  readonly description?: string
-  readonly reasoning?: ModelReasoning
-}
-
-/** One provider and its successfully loaded model catalog. */
-export interface ModelProviderGroup {
-  readonly id: string
-  readonly name: string
-  readonly models: readonly ModelCatalogModel[]
-}
-
-/** One provider whose model catalog lookup failed. */
-export interface ModelCatalogFailure {
-  readonly id: string
-  readonly name: string
-  readonly message: string
-}
-
-/** Host-generation model catalog and the default used by unconfigured Sessions. */
-export interface ModelCatalog {
-  readonly default: ModelSelection
-  /** Provider routes with at least one currently available catalog model. */
-  readonly routableProviders: readonly string[]
-  readonly groups: readonly ModelProviderGroup[]
-  readonly failures: readonly ModelCatalogFailure[]
-}
-
 /** One client-requested mutation of a still-pending queue item. */
 export type QueueAction =
   | {
@@ -156,7 +106,7 @@ export interface SessionSummary {
   readonly running: boolean
   readonly blank: boolean
   readonly parentSessionId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly cwd?: string
   readonly projections?: SessionProjectionHints
 }
@@ -175,8 +125,10 @@ export const SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS = 240
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
-    'session/provider-credentials-unavailable': Record<string, never>
-    'session/provider-models-unavailable': { readonly provider: string }
+    /** A wait observation ended before a stopping state; the caller should reread. */
+    'session/observation-ended': Record<string, never>
+    /** No state arrived before the deadline; a timeout after a state returns its value instead. */
+    'session/wait-timeout': Record<string, never>
     'session/model-unavailable': { readonly provider: string; readonly model: string }
     'session/conflict': {
       readonly sessionId: SessionId
@@ -313,11 +265,11 @@ export interface SessionForkValue {
 
 /** Session prompt request. */
 export interface SessionPromptRequest {
-  /** Client-minted identity persisted on the exact accepted user message. */
+  /** Client-minted identity persisted on the accepted inbox input, including empty continuation. */
   readonly requestId: SessionRequestId
   readonly sessionId: SessionId
   readonly mode: 'queue' | 'steer'
-  /** At least one non-whitespace text part or attachment. */
+  /** Non-whitespace text or attachments; an empty array continues an eligible failed idle Session. */
   readonly content: readonly PromptContentPart[]
   readonly clientTimeZone?: string
 }
@@ -329,12 +281,14 @@ export interface SessionPromptValue {
 
 /** Durable image read request. */
 export interface SessionAttachmentRequest {
+  /** Gateway permission scope only; neither Session existence nor its image references are checked. */
   readonly sessionId: SessionId
-  readonly attachmentId: AttachmentIdType
+  readonly attachment: ImageAttachmentRef
 }
 
 /** Durable image read response value. */
 export interface SessionAttachmentValue {
+  /** Supplied reference after ID, format, byte length, and dimensions verification; display fields are preserved. */
   readonly attachment: ImageAttachmentRef
   readonly data: string
 }
@@ -361,21 +315,6 @@ export interface SessionCancelValue {
   readonly accepted: true
 }
 
-/** Request to open one path prepared by a Session-aware caller on the Host desktop. */
-export interface SessionOpenWorkspacePathRequest {
-  /** File-manager navigation when requested; omission uses the default application. */
-  readonly action?: 'reveal'
-  /** Registered application identifier; ignored for reveal. Omission preserves the operating system default. */
-  readonly application?: string
-  /** Path after best-effort Session workspace resolution, in Host filesystem syntax. */
-  readonly path: string
-}
-
-/** Confirmation that the Host handed a workspace path to its native opener. */
-export interface SessionOpenWorkspacePathValue {
-  readonly opened: true
-}
-
 /** Client-minted prompt identity used to reconcile optimistic and durable messages. */
 export type SessionRequestId = Branded<'session-request-id'>
 
@@ -387,6 +326,8 @@ declare module '@deepseek-ai/dsh-llm' {
      * caller other than the owner, so an absent `principal` means the owner.
      */
     'user-rpc': { kind: 'user'; rpcId: SessionRequestId; clientTimeZone?: string; principal?: Principal }
+    /** Empty retry user message with browser prompt correlation and caller metadata. */
+    'retry-rpc': { kind: 'retry'; rpcId: SessionRequestId; clientTimeZone?: string; principal?: Principal }
   }
 }
 
@@ -426,7 +367,7 @@ export interface SessionWireHeader {
   readonly parentSession?: SessionId
   /** Whether the Session contains a fork-inherited prefix. */
   readonly isSeeded: boolean
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
 }
@@ -459,8 +400,11 @@ export interface SessionWireEvent {
 /** One message-aligned backwards-history request. */
 export interface SessionPageRequest {
   readonly address: SessionAddress
-  /** Inclusive log cut obtained from the corresponding follow opening frame. */
-  readonly throughSeq: number
+  /**
+   * Inclusive log cut; omission selects the observed log end. A follow opening
+   * reports the cut it covered so a caller can pin the same point.
+   */
+  readonly throughSeq?: number
   readonly beforeSeq?: number
   readonly maxMessages?: number
   /** Stop at a Turn start after both minima, unless maxMessages or history exhaustion wins. */
@@ -475,6 +419,8 @@ export interface SessionPageRequest {
 /** One live event request for a durable Session address. */
 export interface SessionFollowRequest extends Pick<SessionPageRequest, 'maxMessages' | 'turnWindow'> {
   readonly address: SessionAddress
+  /** Request background activation; omission leaves the read passive. */
+  readonly activate?: boolean
   /** Include process-local assistant presentation frames for the Web client. */
   readonly assistantStream?: true
 }
@@ -556,18 +502,108 @@ export interface SessionControlBaseline {
   readonly projections: Readonly<Record<SessionId, SessionProjectionBaseline>>
 }
 
-/** One finished projection value and its durable watermark. */
+/**
+ * Projection changes published for one driven Session event: the Host emits one
+ * update per driven event that publishes at least one client-visible view; a
+ * batch append publishes only at the log's end, carrying the batch's final values.
+ */
 export interface SessionProjectionUpdate {
   readonly sessionId: SessionId
-  readonly key: string
-  readonly value: JsonValue
+  /** Seq of the driven event: the log watermark every listed value reflects through. */
   readonly seq: number
+  /**
+   * One entry per client-visible key whose view the event published, in
+   * registration order without duplicate keys, with the key's new value as
+   * `val`: a key appears when its view changed by `Object.is` since the prior
+   * publication, or when the unit is compared for the first time. A key absent
+   * from `changes` is unchanged; unlike a baseline, absence does not mean an
+   * absent capability.
+   */
+  readonly changes: readonly { readonly key: string; readonly val: SessionProjectionValue }[]
 }
 
 /** Host-wide live state stream. Each generation starts with exactly one baseline. */
 export type SessionControlFrame =
   | { readonly type: 'baseline'; readonly value: SessionControlBaseline }
   | ({ readonly type: 'projection' } & SessionProjectionUpdate)
+
+/** One pending live-Agent inbox item, preserving placement and content order. */
+export interface SessionQueuedItem {
+  readonly id: MessageId
+  readonly placement: 'queued' | 'steering' | 'context'
+  readonly rpcId?: SessionRequestId
+  readonly content: readonly JsonValue[]
+}
+
+/** State-owned classification of pending forwarded Remote events. */
+export type SessionPendingInput = 'approval' | 'question' | 'other'
+
+/** Passive Session state; a missing live Agent has no readable queue. */
+export interface SessionState {
+  readonly cursor: number
+  readonly active: boolean
+  readonly running: boolean
+  readonly queue: readonly SessionQueuedItem[] | null
+  /**
+   * Pending Remote requests sampled when this state was read. A pending change alone does not
+   * trigger `observeState`; `wait` refreshes on its own interval.
+   */
+  readonly pendingInput: readonly SessionPendingInput[]
+}
+
+/** Session identity for a passive state read or subscription. */
+export interface SessionStateRequest {
+  readonly sessionId: SessionId
+}
+
+/** Wait bounds and assistant output window; timeout omission uses the fixed 30-second default. */
+export interface SessionWaitRequest extends SessionStateRequest {
+  readonly timeoutMs?: number
+  /** Exclusive output cursor; omission includes all available assistant records. */
+  readonly afterSeq?: number
+  /** Positive assistant-record limit; omission uses the history message budget. */
+  readonly maxMessages?: number
+}
+
+/** Assistant messages after afterSeq through the stopping state's cursor, newest first. */
+export interface SessionWaitOutput {
+  readonly records: readonly SessionHistoryRecord[]
+  /** More eligible assistant messages exist in the selected interval. */
+  readonly truncated: boolean
+}
+
+/** A stopping condition, the last complete passive state and its bounded assistant output. */
+export interface SessionWaitValue {
+  readonly reason: 'idle' | 'input-required' | 'timeout'
+  readonly state: SessionState
+  readonly output: SessionWaitOutput
+}
+
+/**
+ * One `session.events` page (or its deprecated `page` alias) with its inclusive cut:
+ * the supplied `throughSeq`, otherwise the log end it was read at.
+ */
+export interface SessionEventsPage extends SessionPage {
+  readonly cursor: number
+}
+
+/** Address for a passive event subscription. */
+export interface SessionObserveEventRequest {
+  readonly address: SessionAddress
+}
+
+/** Readiness confirms subscription only; event continuity starts with the first delivered event. */
+export type SessionEventFrame =
+  | { readonly type: 'ready' }
+  | SessionEventEntry
+
+/** Projection changes published for one driven event of the observed Session. */
+export type SessionProjectionChange = { readonly type: 'projection' } & Omit<SessionProjectionUpdate, 'sessionId'>
+
+/** Subscription readiness without a baseline, followed by one change frame per driven event. */
+export type SessionProjectionFrame =
+  | { readonly type: 'ready' }
+  | SessionProjectionChange
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
@@ -610,6 +646,3 @@ declare module '@deepseek-ai/cordis' {
 
 /** JSON-compatible projection value accepted by list consumers. */
 export type SessionProjectionValue = JsonValue
-
-/** Application metadata returned by the serving desktop for one file. */
-export type SessionWorkspacePathApplication = NativeFileApplication

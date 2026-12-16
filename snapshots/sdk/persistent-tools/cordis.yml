@@ -68,6 +68,10 @@
   name: '@deepseek-ai/dsh-tool-skill'
   disabled: true
 
+- id: upstream-skills
+  name: '@deepseek-ai/dsh-upstream-skills'
+  disabled: true
+
 - id: tool-jobs
   name: '@deepseek-ai/dsh-tool-jobs'
   disabled: true
@@ -110,6 +114,9 @@
 
 - id: plan-mode
   name: '@deepseek-ai/dsh-plan-mode'
+  disabled: true
+
+- id: progress-updates
   disabled: true
 
 - id: system-prompt
