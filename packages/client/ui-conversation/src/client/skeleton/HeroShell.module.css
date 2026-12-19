@@ -84,14 +84,42 @@
   justify-content: center;
 }
 
-/* The swim morph's curves poke slightly past the viewBox edges, so clipping
-   would slice the tail mid-wag. The hero mark stays in the same primary ink
-   as its headline. */
+/* The hero mark gently floats and its eyes blink, matching the home mark
+   motion from the reference app. Individual translate/rotate properties keep
+   the hover sway composable with the floating transform. */
 .fish {
   display: block;
   overflow: visible;
   transform-origin: 50% 60%;
   color: var(--dsw-alias-label-primary);
+  animation: hero-fish-float 3.2s ease-in-out infinite;
+}
+
+.fish ellipse {
+  animation: hero-fish-blink 4s ease-in-out infinite;
+}
+
+@keyframes hero-fish-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes hero-fish-blink {
+  0%,
+  88%,
+  100% {
+    ry: 2.62;
+  }
+
+  93% {
+    ry: 0.2;
+  }
 }
 
 /* Hover swim: a slow continuous sway about the body center — the head
@@ -101,21 +129,31 @@
 @keyframes hero-fish-swim {
   0%,
   100% {
-    transform: none;
+    rotate: 0deg;
+    translate: 0 0;
   }
 
   35% {
-    transform: rotate(-4deg) translate(-0.4px, -0.9px);
+    rotate: -4deg;
+    translate: -0.4px -0.9px;
   }
 
   70% {
-    transform: rotate(1.6deg) translate(0.3px, 0.2px);
+    rotate: 1.6deg;
+    translate: 0.3px 0.2px;
   }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .fishHitbox:hover .fish {
-    animation: hero-fish-swim 1.6s ease-in-out infinite;
+    animation: hero-fish-float 3.2s ease-in-out infinite, hero-fish-swim 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fish,
+  .fish ellipse {
+    animation: none;
   }
 }
 
