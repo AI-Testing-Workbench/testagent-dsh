@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-testagent-user",
   "description": "Enterprise TestAgent user login, external-user.json storage, and TESTAGENT_USER_* environment injection",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
