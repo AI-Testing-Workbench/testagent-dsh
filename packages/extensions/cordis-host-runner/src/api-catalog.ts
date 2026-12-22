@@ -5759,6 +5759,45 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'testAgentUser',
+    summary: 'Resolve, store, and expose the signed-in enterprise TestAgent user.',
+    description: 'Resolve, store, and expose the signed-in enterprise TestAgent user.\n\nResolution order is the initial process environment merged over the stored file, then the stored file alone, then the browser sign-in flow when the terminal is interactive. File changes refresh the in-process environment variables and emit `testAgentUser/changed`.',
+    methods: [
+      {
+        signature: 'get(): TestAgentUser | undefined',
+        description: 'Read the current user snapshot.',
+        parameters: [],
+        returns: 'the current user, or undefined when no identity is available.',
+      },
+      {
+        signature: 'require(): TestAgentUser',
+        description: 'Read the current user snapshot or fail with a stable code.',
+        parameters: [],
+        returns: 'the current user.',
+        throws: ['TestAgentUserError `TESTAGENT_USER_REQUIRED` when no user is available.'],
+      },
+      {
+        signature: 'async refresh(): Promise<TestAgentUser | undefined>',
+        description: 'Re-read external-user.json and apply any change to the service and environment.',
+        parameters: [],
+        returns: 'the current user after the reload.',
+      },
+      {
+        signature: 'login(): Promise<TestAgentUser>',
+        description: 'Run the browser sign-in flow and persist the resulting user file.',
+        parameters: [],
+        returns: 'the persisted user.',
+        throws: ['TestAgentUserError on cancellation, timeout, or failed persistence.'],
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async* watch(signal: AbortSignal): AsyncIterable<TestAgentUserSnapshot>',
+        description: 'Follow the browser-safe enterprise user as the Host resolves, changes, or clears it.',
+        parameters: [{ name: 'signal', description: 'the client observation lifetime.' }],
+        returns: 'the current snapshot, then one snapshot per user change.',
+      },
+    ],
+  },
+  {
     key: 'textToSpeech',
     summary: 'Registry shared by all synthesis consumers in one Host composition.',
     description: 'Registry shared by all synthesis consumers in one Host composition.',
@@ -7311,6 +7350,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Emitted when any prompt provider changes.',
     description: 'Emitted when any prompt provider changes. This registry notification is unfiltered because a global change affects every scope.',
     parameters: [],
+  },
+  {
+    name: 'testAgentUser/changed',
+    mode: 'emit',
+    signature: '\'testAgentUser/changed\'(user: TestAgentUser | undefined): void',
+    summary: 'The resolved TestAgent user changed, including clearing on logout or file removal.',
+    description: 'The resolved TestAgent user changed, including clearing on logout or file removal.',
+    parameters: [{ name: 'user', description: 'current user snapshot, or undefined when no user is available.' }],
   },
   {
     name: 'timeline/installation',
@@ -13567,6 +13614,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TerminalWaitReason',
     declaration: 'export type TerminalWaitReason = \'stdin_read\' | \'inferred_idle\' | \'timeout\' | \'session_exit\';',
+  },
+  {
+    name: 'TestAgentUser',
+    declaration: 'export interface TestAgentUser {\n    readonly userId?: string;\n    readonly userName?: string;\n    readonly employeeId?: string;\n    readonly sapId?: string;\n    readonly openId?: string;\n    readonly originPathId?: string;\n    readonly pathName?: string;\n    readonly token?: string;\n    readonly idToken?: string;\n    readonly refreshToken?: string;\n    readonly pathId?: string;\n    readonly rtcId?: string;\n    readonly enterpriseId?: string;\n    readonly enterpriseName?: string;\n    readonly joinedEnterpriseIds?: string;\n    readonly netEnv?: string;\n    readonly ystId?: string;\n}',
+  },
+  {
+    name: 'TestAgentUserSnapshot',
+    declaration: 'export interface TestAgentUserSnapshot {\n    readonly user: TestAgentUserView | null;\n}',
+  },
+  {
+    name: 'TestAgentUserView',
+    declaration: 'export interface TestAgentUserView {\n    readonly userId?: string | undefined;\n    readonly employeeId?: string | undefined;\n    readonly userName?: string | undefined;\n    readonly sapId?: string | undefined;\n    readonly openId?: string | undefined;\n    readonly originPathId?: string | undefined;\n    readonly pathName?: string | undefined;\n}',
   },
   {
     name: 'TestPublishRequest',

@@ -7,8 +7,11 @@
  * @module @deepseek-ai/dsh-testagent-user
  */
 
+import { mkdir } from 'node:fs/promises'
+import { basename, dirname } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { watch as chokidarWatch } from 'chokidar'
 import {
   applyTestAgentUserEnv,
@@ -34,6 +37,7 @@ import {
   hasTestAgentIdentity,
   normalizeUserFields,
   type TestAgentUser,
+  type TestAgentUserSnapshot,
 } from './types.ts'
 
 export { TestAgentUserError, type TestAgentUserErrorCode } from './error.ts'
@@ -71,6 +75,8 @@ export {
   validateTestAgentUser,
   type TestAgentLoginResponse,
   type TestAgentUser,
+  type TestAgentUserSnapshot,
+  type TestAgentUserView,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -179,7 +185,7 @@ function sameUser(left: TestAgentUser | undefined, right: TestAgentUser | undefi
  * terminal is interactive. File changes refresh the in-process environment
  * variables and emit `testAgentUser/changed`.
  */
-export class TestAgentUserService extends Service {
+export class TestAgentUserService extends TypertRemoteService {
   static Config: z<Config> = Config
 
   private readonly spec: ResolvedSpec
@@ -191,6 +197,7 @@ export class TestAgentUserService extends Service {
   private operations: Promise<void> = Promise.resolve()
   private watcher: ReturnType<typeof chokidarWatch> | undefined
   private loginPromise: Promise<TestAgentUser> | undefined
+  private readonly observers = new Set<() => void>()
 
   /**
    * @param ctx - Cordis context that owns this service.
@@ -220,7 +227,7 @@ export class TestAgentUserService extends Service {
       this.restoreInitialEnvironment()
     }
     await this.initialize()
-    if (this.spec.watch) this.startWatcher()
+    if (this.spec.watch) await this.startWatcher()
   }
 
   /**
@@ -276,6 +283,49 @@ export class TestAgentUserService extends Service {
     })
     this.loginPromise = pending
     return pending
+  }
+
+  /**
+   * Follow the browser-safe enterprise user as the Host resolves, changes, or clears it.
+   * @param signal - the client observation lifetime.
+   * @returns the current snapshot, then one snapshot per user change.
+   */
+  @Remote({ mode: 'stream' })
+  async* watch(signal: AbortSignal): AsyncIterable<TestAgentUserSnapshot> {
+    const combined = AbortSignal.any([signal, this.lifetime.signal])
+    let wake = Promise.withResolvers<void>()
+    let changed = true
+    const notify = (): void => { changed = true; wake.resolve() }
+    this.observers.add(notify)
+    combined.addEventListener('abort', notify, { once: true })
+    try {
+      for (;;) {
+        if (!changed) await wake.promise
+        if (combined.aborted) return
+        wake = Promise.withResolvers<void>()
+        changed = false
+        yield this.clientSnapshot()
+      }
+    } finally {
+      this.observers.delete(notify)
+      combined.removeEventListener('abort', notify)
+    }
+  }
+
+  private clientSnapshot(): TestAgentUserSnapshot {
+    const user = this.user
+    if (user === undefined) return { user: null }
+    return {
+      user: {
+        userId: user.userId,
+        employeeId: user.employeeId,
+        userName: user.userName,
+        sapId: user.sapId,
+        openId: user.openId,
+        originPathId: user.originPathId,
+        pathName: user.pathName,
+      },
+    }
   }
 
   private async initialize(): Promise<void> {
@@ -335,7 +385,10 @@ export class TestAgentUserService extends Service {
     const changed = !sameUser(this.user, frozen)
     this.user = frozen
     applyTestAgentUserEnv(process.env, frozen)
-    if (changed) this.ctx.emit('testAgentUser/changed', frozen)
+    if (changed) {
+      this.ctx.emit('testAgentUser/changed', frozen)
+      for (const notify of this.observers) notify()
+    }
   }
 
   private forgetInitialEnvironment(): void {
@@ -394,10 +447,13 @@ export class TestAgentUserService extends Service {
     this.ctx.logger.warn('testagent-user: ignoring %s because %s', this.spec.userFile, read.reason)
   }
 
-  private startWatcher(): void {
-    const watcher = chokidarWatch(this.spec.userFile, {
+  private async startWatcher(): Promise<void> {
+    const directory = dirname(this.spec.userFile)
+    const filename = basename(this.spec.userFile)
+    await mkdir(directory, { recursive: true, mode: 0o700 })
+    const watcher = chokidarWatch(directory, {
       ignoreInitial: true,
-      awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 10 },
+      depth: 0,
     })
     this.watcher = watcher
     const enqueueReload = (): void => {
@@ -410,9 +466,16 @@ export class TestAgentUserService extends Service {
       this.ctx.logger.warn(error)
     }
     /* v8 ignore stop */
-    watcher.on('all', () => { enqueueReload() })
-    watcher.on('ready', () => { enqueueReload() })
+    watcher.on('all', (_event: string, path: string) => {
+      if (basename(path) === filename) enqueueReload()
+    })
     watcher.on('error', reportWatcherError)
+    await new Promise<void>((resolve) => {
+      watcher.once('ready', () => {
+        enqueueReload()
+        resolve()
+      })
+    })
   }
 }
 

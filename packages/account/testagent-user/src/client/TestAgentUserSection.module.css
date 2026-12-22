@@ -1,0 +1,12 @@
+/* test-workbench_change - new file */
+.section { display: flex; flex-direction: column; gap: 16px; padding: 8px 0; font-size: 13px; line-height: 22px; color: var(--dsw-alias-label-primary); }
+.card { padding: 12px 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
+.identity { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; }
+.avatar { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; corner-shape: round; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-skeleton); font-size: 14px; font-weight: 500; }
+.identityCopy { display: flex; flex-direction: column; min-width: 0; }
+.name { font-size: 14px; font-weight: 500; }
+.secondary, .unavailable { color: var(--dsw-alias-label-tertiary); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; padding: 6px 0; box-sizing: border-box; }
+.row + .row { border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.rowLabel { color: var(--dsw-alias-label-tertiary); flex: none; }
+.rowValue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

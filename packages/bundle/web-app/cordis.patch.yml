@@ -397,6 +397,11 @@
 
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'
+      # test-workbench_change start
+      # Enterprise builds use TestAgent sign-in and do not prompt for DeepSeek credentials.
+      config:
+        credentialOnboarding: false
+      # test-workbench_change end
 
     # Plugin management: the sidebar Plugins page installs, enables, disables,
     # and removes the profile's bundles through the `pluginManager` Remote.

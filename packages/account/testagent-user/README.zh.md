@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-testagent-user` 让用户登录企业内部 TestAgent 服务，读写 VS Code workbench 与 CLI 共用的 `$XDG_DATA_HOME/testagent/external-user.json`，并把登录身份注入为 `TESTAGENT_USER_*` 环境变量。`dsh-base` 会在 web、headless 及其他基于 base 的配置中挂载它。该包通过 `ctx.testAgentUser` 向 Host 插件提供用户信息，并监听文件变化，使其他 TestAgent 入口可以在不重启 DSH 的情况下更新或清除登录用户。
+`dsh-testagent-user` 让用户登录企业内部 TestAgent 服务，读写 VS Code workbench 与 CLI 共用的 `$XDG_DATA_HOME/testagent/external-user.json`，并把登录身份注入为 `TESTAGENT_USER_*` 环境变量。`dsh-base` 会在 web、headless 及其他基于 base 的配置中挂载它。该包通过 `ctx.testAgentUser` 向 Host 插件提供用户信息，通过 `testAgentUser/watch` Remote 向浏览器提供安全的身份快照，并在侧边栏和账号设置中显示同一个企业用户。
 
 ## 目录
 
@@ -75,12 +75,16 @@ kind: "package-reference"
 
 | 文件 | 作用 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 插件入口、`Config` schema、`TestAgentUserService`、文件监听和环境生命周期 |
+| [`src/index.ts`](src/index.ts) | 插件入口、`Config` schema、`TestAgentUserService`、文件监听、Remote 流和环境生命周期 |
 | [`src/store.ts`](src/store.ts) | 共享路径解析、JSON 校验、原子写入与移除 |
 | [`src/login.ts`](src/login.ts) | app_code 生成、浏览器跳转与 relate-token 轮询 |
 | [`src/env.ts`](src/env.ts) | `TESTAGENT_USER_*` 环境变量映射 |
-| [`src/types.ts`](src/types.ts) | 用户记录规范化与校验 |
+| [`src/types.ts`](src/types.ts) | 用户记录规范化、校验与浏览器安全视图类型 |
 | [`src/error.ts`](src/error.ts) | 结构化错误码 |
+| [`src/client/mount.ts`](src/client/mount.ts) | 浏览器 Remote 挂载、共享用户快照存储与插槽注册 |
+| [`src/client/TestAgentUserLauncher.tsx`](src/client/TestAgentUserLauncher.tsx) | 显示企业用户并打开设置的侧边栏启动器 |
+| [`src/client/TestAgentUserSection.tsx`](src/client/TestAgentUserSection.tsx) | 显示企业身份字段的账号设置页 |
+| [`src/client/locales.ts`](src/client/locales.ts) | 启动器与账号页的本地化文案 |
 
 </details>
 

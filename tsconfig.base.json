@@ -535,6 +535,10 @@
       "@deepseek-ai/dsh-session-log-export/client": ["./packages/session-query/session-log-export/src/client"],
       "@deepseek-ai/dsh-deepseek-chat-import/client": ["./packages/account/deepseek-chat-import/src/client/index.ts"],
       "@deepseek-ai/dsh-deepseek-chat-import/types": ["./packages/account/deepseek-chat-import/src/types.ts"],
+      // test-workbench_change start
+      "@deepseek-ai/dsh-testagent-user/client": ["./packages/account/testagent-user/src/client/index.ts"],
+      "@deepseek-ai/dsh-testagent-user/types": ["./packages/account/testagent-user/src/types.ts"],
+      // test-workbench_change end
       "@deepseek-ai/dsh-session-auto-resume/client": ["./packages/experimental/session-auto-resume/src/client/index.ts"],
       "@deepseek-ai/dsh-session-auto-resume/types": ["./packages/experimental/session-auto-resume/src/types.ts"],
       "@deepseek-ai/dsh-compaction-image-offload/projection": ["./packages/compaction/compaction-image-offload/src/projection.ts"],

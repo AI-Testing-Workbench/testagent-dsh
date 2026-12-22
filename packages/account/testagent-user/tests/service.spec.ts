@@ -183,6 +183,8 @@ describe('TestAgentUserService', () => {
     const file = join(dir, 'external-user.json')
     setEnv({})
     const { ctx } = await boot({ userFile: file, watch: true, autoLogin: false })
+    const { writeFile } = await import('node:fs/promises')
+    await writeFile(join(dir, 'unrelated.json'), '{}')
     await writeExternalUserFile(file, STORED_USER)
     await vi.waitFor(() => {
       expect(ctx.testAgentUser.get()?.userId).toBe('FILE-E1')
@@ -329,6 +331,53 @@ describe('TestAgentUserService', () => {
     await writeFile(file, JSON.stringify({ token: 'incomplete' }))
     await ctx.testAgentUser.refresh()
     expect(ctx.testAgentUser.get()).toMatchObject({ userId: 'FILE-E1' })
+  })
+
+  it('streams browser-safe user snapshots and ends when the caller aborts', async () => {
+    const dir = await tempDir()
+    const file = join(dir, 'external-user.json')
+    await writeExternalUserFile(file, {
+      ...STORED_USER, openId: 'OPEN-FILE', originPathId: 'PATH-FILE', pathName: 'Root/Team',
+    })
+    setEnv({})
+    const { ctx } = await boot({ userFile: file, watch: false, autoLogin: false })
+    const controller = new AbortController()
+    const iterator = ctx.testAgentUser.watch(controller.signal)[Symbol.asyncIterator]()
+    const first = await iterator.next()
+    expect(first.done).toBe(false)
+    expect(first.value).toEqual({
+      user: {
+        userId: 'FILE-E1', employeeId: 'FILE-E1', userName: 'File User', sapId: 'SAP-FILE',
+        openId: 'OPEN-FILE', originPathId: 'PATH-FILE', pathName: 'Root/Team',
+      },
+    })
+    expect(JSON.stringify(first.value)).not.toContain('file-token')
+    const pending = iterator.next()
+    await writeExternalUserFile(file, { employeeId: 'FILE-E2', userName: 'Updated User', sapId: 'SAP-FILE', token: 'file-token' })
+    await ctx.testAgentUser.refresh()
+    expect(await pending).toEqual({
+      done: false,
+      value: {
+        user: {
+          userId: 'FILE-E2', employeeId: 'FILE-E2', userName: 'Updated User', sapId: 'SAP-FILE',
+          openId: undefined, originPathId: undefined, pathName: undefined,
+        },
+      },
+    })
+    controller.abort()
+    expect(await iterator.next()).toEqual({ done: true, value: undefined })
+  })
+
+  it('streams a null snapshot without a user and ends immediately for an aborted signal', async () => {
+    const dir = await tempDir()
+    setEnv({})
+    const { ctx } = await boot({ userFile: join(dir, 'external-user.json'), watch: false, autoLogin: false })
+    const iterator = ctx.testAgentUser.watch(new AbortController().signal)[Symbol.asyncIterator]()
+    expect(await iterator.next()).toEqual({ done: false, value: { user: null } })
+    const aborted = new AbortController()
+    aborted.abort()
+    const stopped = ctx.testAgentUser.watch(aborted.signal)[Symbol.asyncIterator]()
+    expect(await stopped.next()).toEqual({ done: true, value: undefined })
   })
 
   it('ignores invalid file content without logging the token value', async () => {

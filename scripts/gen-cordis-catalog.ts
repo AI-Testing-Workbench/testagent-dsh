@@ -97,6 +97,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   authorization: 'credentials.md',
   deepseekAccount: 'account.md',
   deepseekAuth: 'account.md',
+  testAgentUser: 'account.md', // test-workbench_change
   credentials: 'credentials.md',
   credentialsController: 'credentials.md',
   settingsController: 'settings.md',
@@ -290,6 +291,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'credentials': 'credentials.md',
   'cua': 'computer-use.md',
   'deepseek-account': 'account.md',
+  testAgentUser: 'account.md', // test-workbench_change
   'domain': 'storage.md',
   'exec-hosts': 'exec-host.md',
   'forge': 'forge.md',
@@ -1163,6 +1165,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SignInAttemptId: 'account.md',
   DeepSeekApiKeyHeader: 'account.md',
   TestAgentUser: '../../packages/account/testagent-user/README.md', // test-workbench_change
+  TestAgentUserSnapshot: '../../packages/account/testagent-user/README.md', // test-workbench_change
+  TestAgentUserView: '../../packages/account/testagent-user/README.md', // test-workbench_change
   DeepSeekAuthBilling: 'account.md',
   DeepSeekAuthCandidate: 'account.md',
   DeepSeekAuthConnection: 'account.md',

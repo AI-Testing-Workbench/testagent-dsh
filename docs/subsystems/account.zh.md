@@ -223,6 +223,53 @@ async authorize(request: DeepSeekAuthRequest, signal?: AbortSignal): Promise<Dee
 
 Source: [`packages/account/deepseek-auth/src/index.ts`](../../packages/account/deepseek-auth/src/index.ts)
 
+<a id="ctxtestagentuser--testagentuserservice"></a>
+
+### `ctx.testAgentUser` — `TestAgentUserService`
+
+Resolve, store, and expose the signed-in enterprise TestAgent user.
+
+Resolution order is the initial process environment merged over the stored file, then the stored file alone, then the browser sign-in flow when the terminal is interactive. File changes refresh the in-process environment variables and emit `testAgentUser/changed`.
+
+```ts cordis-catalog
+/**
+ * Read the current user snapshot.
+ * @returns the current user, or undefined when no identity is available.
+ */
+get(): TestAgentUser | undefined
+
+/**
+ * Read the current user snapshot or fail with a stable code.
+ * @returns the current user.
+ * @throws TestAgentUserError `TESTAGENT_USER_REQUIRED` when no user is available.
+ */
+require(): TestAgentUser
+
+/**
+ * Re-read external-user.json and apply any change to the service and environment.
+ * @returns the current user after the reload.
+ */
+async refresh(): Promise<TestAgentUser | undefined>
+
+/**
+ * Run the browser sign-in flow and persist the resulting user file.
+ * @returns the persisted user.
+ * @throws TestAgentUserError on cancellation, timeout, or failed persistence.
+ */
+login(): Promise<TestAgentUser>
+
+/**
+ * Follow the browser-safe enterprise user as the Host resolves, changes, or clears it.
+ * @param signal - the client observation lifetime.
+ * @returns the current snapshot, then one snapshot per user change.
+ */
+@Remote({ mode: 'stream' }) async* watch(signal: AbortSignal): AsyncIterable<TestAgentUserSnapshot>
+```
+
+Types: [TestAgentUser](../../packages/account/testagent-user/README.zh.md) · [TestAgentUserSnapshot](../../packages/account/testagent-user/README.zh.md)
+
+Source: [`packages/account/testagent-user/src/index.ts`](../../packages/account/testagent-user/src/index.ts)
+
 <a id="deepseek-account-events"></a>
 
 ### `deepseek-account/*` events
@@ -271,6 +318,29 @@ Local grant removal has completed. After the listeners return, the `revoked` sig
 ```
 
 Source: [`packages/account/deepseek-account/src/index.ts`](../../packages/account/deepseek-account/src/index.ts)
+
+<a id="testagentuser-events"></a>
+
+### `testAgentUser/*` events
+
+<a id="testagentuserchanged--emit"></a>
+
+#### `testAgentUser/changed` — emit
+
+The resolved TestAgent user changed, including clearing on logout or file removal.
+
+```ts cordis-catalog
+/**
+ * The resolved TestAgent user changed, including clearing on logout or file removal.
+ * @param user - current user snapshot, or undefined when no user is available.
+ * @mode emit
+ */
+'testAgentUser/changed'(user: TestAgentUser | undefined): void
+```
+
+Types: [TestAgentUser](../../packages/account/testagent-user/README.zh.md)
+
+Source: [`packages/account/testagent-user/src/index.ts`](../../packages/account/testagent-user/src/index.ts)
 <!-- END GENERATED cordis-surface -->
 
 账号服务定义提供 getState、getProfile、getBalance、getNotifications、getNotificationContent、reportNotificationEvent、startSignIn、cancelSignIn、signOut、watch 及仅限 Host 的 resolveRequestCredential、registerRunningTaskReport 和 getPlatformSession。平台提供者使用 AuthorizationFlow 和私有 GrantRecord 实现这些操作。AccountView 区分本地存在与服务器验证；尝试 ID 将取消绑定到单次本地流程。AccountUpdate 的 state 携带完整 AccountView，type 为 snapshot 时表示首次或进度更新，为 credentials-changed 时表示凭据写入或删除。待发送的凭据变化优先于进度更新。参见[账号包](../../packages/account/deepseek-account/README.zh.md)。

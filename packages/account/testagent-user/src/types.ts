@@ -39,6 +39,30 @@ export interface TestAgentUser {
   readonly ystId?: string
 }
 
+/** Browser-safe enterprise user fields shared with the DSH client. */
+export interface TestAgentUserView {
+  /** Stable user identifier; mirrors employeeId when the source uses that name. */
+  readonly userId?: string | undefined
+  /** Employee identifier returned by the enterprise sign-in service. */
+  readonly employeeId?: string | undefined
+  /** Display name returned by the enterprise sign-in service. */
+  readonly userName?: string | undefined
+  /** SAP identifier of the signed-in employee. */
+  readonly sapId?: string | undefined
+  /** Open identifier of the signed-in employee. */
+  readonly openId?: string | undefined
+  /** Organization path identifier. */
+  readonly originPathId?: string | undefined
+  /** Human-readable organization path. */
+  readonly pathName?: string | undefined
+}
+
+/** Latest enterprise user snapshot delivered to the DSH client. */
+export interface TestAgentUserSnapshot {
+  /** Current user, or null when no enterprise user is signed in. */
+  readonly user: TestAgentUserView | null
+}
+
 /** Login response body accepted from the enterprise relate-token endpoint. */
 export interface TestAgentLoginResponse {
   /** Business result code; `SUC0000` marks an authorized login. */

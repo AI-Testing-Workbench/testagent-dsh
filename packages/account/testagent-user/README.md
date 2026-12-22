@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-testagent-user` signs the user in to the enterprise TestAgent service, reads and writes the shared `$XDG_DATA_HOME/testagent/external-user.json` file used by the VS Code workbench and CLI, and injects the signed-in identity as `TESTAGENT_USER_*` environment variables. The `dsh-base` bundle mounts it for web, headless, and other base-backed profiles. It provides `ctx.testAgentUser` for Host plugins and watches the file so another TestAgent surface can update or clear the user without restarting DSH.
+`dsh-testagent-user` signs the user in to the enterprise TestAgent service, reads and writes the shared `$XDG_DATA_HOME/testagent/external-user.json` file used by the VS Code workbench and CLI, and injects the signed-in identity as `TESTAGENT_USER_*` environment variables. The `dsh-base` bundle mounts it for web, headless, and other base-backed profiles. It provides `ctx.testAgentUser` for Host plugins, exposes the browser-safe identity through the `testAgentUser/watch` Remote, and displays the same user in the sidebar and Account settings.
 
 ## Table of Contents
 
@@ -75,12 +75,16 @@ The file is written atomically with `0o600` permissions. Non-interactive startup
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Plugin entry, `Config` schema, `TestAgentUserService`, file watcher, and environment lifecycle |
+| [`src/index.ts`](src/index.ts) | Plugin entry, `Config` schema, `TestAgentUserService`, file watcher, Remote stream, and environment lifecycle |
 | [`src/store.ts`](src/store.ts) | Shared path resolution, JSON validation, atomic write, and removal |
 | [`src/login.ts`](src/login.ts) | App-code generation, browser redirect, and relate-token polling |
 | [`src/env.ts`](src/env.ts) | `TESTAGENT_USER_*` environment mapping |
-| [`src/types.ts`](src/types.ts) | User record normalization and validation |
+| [`src/types.ts`](src/types.ts) | User record normalization, validation, and browser-safe view types |
 | [`src/error.ts`](src/error.ts) | Structured failure codes |
+| [`src/client/mount.ts`](src/client/mount.ts) | Browser Remote mount, shared user snapshot store, and slot registration |
+| [`src/client/TestAgentUserLauncher.tsx`](src/client/TestAgentUserLauncher.tsx) | Sidebar launcher showing the enterprise user and opening Settings |
+| [`src/client/TestAgentUserSection.tsx`](src/client/TestAgentUserSection.tsx) | Account settings page showing the enterprise identity fields |
+| [`src/client/locales.ts`](src/client/locales.ts) | Localized copy for the launcher and account page |
 
 </details>
 
