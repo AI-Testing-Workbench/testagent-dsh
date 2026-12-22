@@ -1162,6 +1162,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   PlatformSession: 'account.md',
   SignInAttemptId: 'account.md',
   DeepSeekApiKeyHeader: 'account.md',
+  TestAgentUser: '../../packages/account/testagent-user/README.md', // test-workbench_change
   DeepSeekAuthBilling: 'account.md',
   DeepSeekAuthCandidate: 'account.md',
   DeepSeekAuthConnection: 'account.md',

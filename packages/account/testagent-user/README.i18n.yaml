@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/account/testagent-user/README.md
+/:
+  en: dbf42869d87b1709
+  zh: e4642d8e78e3c3ca
+/deepseek-ai-dsh-testagent-user:
+  en: 45eb5d7fafca9c07
+  zh: de29486d2f12eb72
+/deepseek-ai-dsh-testagent-user/summary:
+  en: b3470518788752ce
+  zh: 630901b2862bef7b
+/deepseek-ai-dsh-testagent-user/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-testagent-user/use-this-package:
+  en: a081db81d5b8a3fa
+  zh: 2e13a018bcb76aaf
+/deepseek-ai-dsh-testagent-user/use-this-package/configuration:
+  en: 681e16a048b98743
+  zh: 89835e276dc8d58d
+/deepseek-ai-dsh-testagent-user/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 4ed0861911abaf5d
+/deepseek-ai-dsh-testagent-user/understand-the-implementation/design-philosophy:
+  en: be575869b62c0c8b
+  zh: 6f33cb13b37ac869
+/deepseek-ai-dsh-testagent-user/understand-the-implementation/source-map:
+  en: e9ed8a09c5f4e850
+  zh: 4b192d33f86452d5
+/deepseek-ai-dsh-testagent-user/further-exploration:
+  en: 8270862cfa4f5389
+  zh: ff1fc23b8d694a6d
+/deepseek-ai-dsh-testagent-user/model-experience:
+  en: 83e6b77e9c03c4d4
+  zh: 8f3fd20f88aa3d9f
+/deepseek-ai-dsh-testagent-user/model-experience/kv-cache-effect:
+  en: cbeb137c65334317
+  zh: cbeb137c65334317
+/deepseek-ai-dsh-testagent-user/known-limitations-and-deferred-work:
+  en: 73b90a37df66a4b9
+  zh: 87d44cddc3a17ab0
+/deepseek-ai-dsh-testagent-user/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

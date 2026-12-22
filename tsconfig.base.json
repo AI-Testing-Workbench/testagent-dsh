@@ -737,6 +737,7 @@
       "@deepseek-ai/dsh-terminal": ["./packages/terminal/terminal/src"],
       "@deepseek-ai/dsh-terminal-bash": ["./packages/terminal/terminal-bash/src"],
       "@deepseek-ai/dsh-terminal-panel": ["./packages/experimental/terminal-panel/src"],
+      "@deepseek-ai/dsh-testagent-user": ["./packages/account/testagent-user/src"],
       "@deepseek-ai/dsh-text-to-speech": ["./packages/experimental/text-to-speech/src"],
       "@deepseek-ai/dsh-text-to-speech-deepseek": ["./packages/experimental/text-to-speech-deepseek/src"],
       "@deepseek-ai/dsh-time-context": ["./packages/context/time-context/src"],

@@ -5425,6 +5425,38 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-terminal-panel -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-testagent-user -->
+<a id="deepseek-aidsh-testagent-user"></a>
+
+## `@deepseek-ai/dsh-testagent-user`
+
+- `source`: [`packages/account/testagent-user/src/index.ts`](../packages/account/testagent-user/src/index.ts)
+
+```ts config-catalog
+/** Plugin configuration for the enterprise user store and login flow. */
+export interface Config {
+  /** Path to external-user.json; defaults to `$XDG_DATA_HOME/testagent/external-user.json`. */
+  userFile?: string
+  /** Enterprise sign-in page origin. */
+  authBaseUrl?: string
+  /** Enterprise gateway origin serving relate-token polling. */
+  gatewayBaseUrl?: string
+  /** Milliseconds between relate-token polls. */
+  pollIntervalMs?: number
+  /** Total login deadline in milliseconds. */
+  loginTimeoutMs?: number
+  /** Start the browser sign-in flow when no user is available interactively. */
+  autoLogin?: boolean
+  /** Ask the OS to open the sign-in URL in the browser. */
+  autoOpenBrowser?: boolean
+  /** Watch external-user.json for changes made by other TestAgent surfaces. */
+  watch?: boolean
+  /** Fail activation instead of continuing when no user can be resolved. */
+  requireLogin?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-testagent-user -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-text-to-speech -->
 <a id="deepseek-aidsh-text-to-speech"></a>
 

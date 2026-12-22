@@ -567,3 +567,9 @@
 
     - id: llm-deepseek-account
       name: '@deepseek-ai/dsh-llm-deepseek-account'
+
+    # test-workbench_change start
+    # Enterprise TestAgent user login and TESTAGENT_USER_* environment injection.
+    - id: testAgentUser
+      name: '@deepseek-ai/dsh-testagent-user'
+    # test-workbench_change end

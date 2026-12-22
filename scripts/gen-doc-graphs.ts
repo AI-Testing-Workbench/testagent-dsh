@@ -689,6 +689,17 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Every DeepSeek API consumer names the credential kinds its API accepts; the service orders the API key and the account sign-in by billing, binds each to its deployment, and releases request headers.',
   },
   {
+    // test-workbench_change start
+    key: 'testAgentUser',
+    pkg: 'testagent-user',
+    title: 'TestAgent enterprise user',
+    mode: 'service',
+    implementations: [],
+    consumers: [],
+    note: 'Resolves the enterprise TestAgent user from environment and external-user.json, runs the interactive sign-in when needed, and owns TESTAGENT_USER_* environment injection.',
+    // test-workbench_change end
+  },
+  {
     key: 'authorization',
     pkg: 'authorization',
     title: 'Authorization flow registry',

@@ -127,3 +127,43 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 ## Vendoring policy
 
 `vendor/` packages are pinned source copies (manifest with upstream SHAs in [vendor/README.md](vendor/README.md)). Update via the sync procedure there; re-apply or retire the logged local modifications; rerun `pnpm run test && pnpm run build`.
+
+# TESTAGENT-DSH
+
+本文件用于说明 TestAgent 对 DeepSeek Harness（DSH）仓库进行二次开发时的约定与代码标记规范。
+
+本仓库是 DeepSeek Harness 的 fork。为减少与上游同步时的合并冲突，并便于识别二次开发代码，所有在共享代码中的改动都应使用 `test-workbench_change` 注释标记。
+
+## 二次开发标记（Fork-Specific Change Markers）
+
+### 标记规范
+
+**单行改动：**
+
+```typescript
+const value = 42; // test-workbench_change
+```
+
+**多行改动：**
+
+```typescript
+// test-workbench_change start
+const foo = 1;
+const bar = 2;
+// test-workbench_change end
+```
+
+**新增文件：**
+
+```typescript
+// test-workbench_change - new file
+```
+
+YAML/Shell 等文件根据语法使用 `# test-workbench_change` 形式的注释。
+
+### 使用要求
+
+- 修改现有上游文件时，在改动处添加 `test-workbench_change` 标记。
+- 新增可能与上游产生冲突的文件时，在文件顶部添加 `test-workbench_change - new file` 标记。
+- 标记应紧邻改动代码，多行改动使用 `start` / `end` 成对标记。
+- 同步上游代码后，通过搜索 `test-workbench_change` 快速审查所有二次开发改动。
