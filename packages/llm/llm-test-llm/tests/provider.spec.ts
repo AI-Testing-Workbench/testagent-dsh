@@ -169,7 +169,12 @@ describe('TestLLM provider lifecycle', () => {
       path: '/v1/chat/completions',
       authorization: 'Bearer fixture-test-llm-key',
     })
-    expect(api.chatRequests[0]?.body).toMatchObject({ model: 'model-U1', stream: true })
+    expect(api.chatRequests[0]?.body).toMatchObject({
+      model: 'model-U1',
+      stream: true,
+      user: 'SAP-1',
+      tags: ['test-design'],
+    })
   })
 
   it('advertises reasoning for reasoner model ids and accepts models without limits', async () => {
@@ -301,6 +306,14 @@ describe('TestLLM provider lifecycle', () => {
       '/v1/models?user_id=U4',
     ])
     expect(changes).toEqual([PROVIDER])
+  })
+
+  it('refreshes the catalog after a volatile plugin configuration update', async () => {
+    const api = await server()
+    const { ctx } = await boot({ origin: api.origin, user: storedUser('U1') })
+    await waitForModels(ctx, ['model-U1', 'Economy'])
+    ctx.emit('loader/volatile-update', [])
+    await vi.waitFor(() => { expect(api.listingRequests).toHaveLength(2) }, { timeout: 3_000, interval: 10 })
   })
 
   it('aborts an in-flight listing request when the provider context is disposed', async () => {

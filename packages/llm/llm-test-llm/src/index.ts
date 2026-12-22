@@ -12,18 +12,19 @@ import { resolveCredentialRef } from '@deepseek-ai/dsh-credentials'
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import { authContextFrom, credentialStoreFrom, resolveProfiles } from '@deepseek-ai/dsh-llm-pi-ai'
-import type { PiAiModelProfile, PiAiProviderProfile, ResolvedPiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
 import type {} from '@deepseek-ai/dsh-testagent-user'
 import { TestLlmAdapter } from './adapter.ts'
+import { createTestLlmAuth } from './auth.ts'
+import { buildTestLlmProfile } from './profile.ts'
 import {
   Config,
   DEFAULT_TEST_LLM_API_KEY,
   DEFAULT_TEST_LLM_API_KEY_ENV,
+  DEFAULT_TEST_LLM_BASE_URL,
+  plainTestLlmOptions,
   resolveTestLlmConfig,
 } from './config.ts'
 import { requestTestLlmModels } from './listing.ts'
-import type { TestLlmListedModel } from './listing.ts'
 
 export {
   Config,
@@ -31,8 +32,10 @@ export {
   DEFAULT_TEST_LLM_API_KEY_ENV,
   DEFAULT_TEST_LLM_BASE_URL,
   DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS,
+  plainTestLlmOptions,
   resolveTestLlmConfig,
   type ResolvedTestLlmConfig,
+  type TestLlmOptions,
 } from './config.ts'
 export { parseTestLlmModelListing, requestTestLlmModels, TEST_LLM_ECONOMY_MODEL_ID } from './listing.ts'
 export type { TestLlmListedModel } from './listing.ts'
@@ -46,32 +49,6 @@ export const PROVIDER = 'test-llm'
 export const DISPLAY_NAME = 'TestLLM'
 
 const LOG_TAG = '[llm-test-llm]'
-
-/** Build one pi-ai profile from the TestLLM listing. */
-function buildProfile(baseURL: string, models: readonly TestLlmListedModel[]): ResolvedPiAiProviderProfile {
-  const configuredModels: PiAiModelProfile[] = models.map(model => ({
-    id: model.id,
-    name: model.id,
-    ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
-    ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
-    input: ['text'],
-    ...model.id.includes('reasoner')
-      ? { reasoningEfforts: { off: null, low: 'low', medium: 'medium', high: 'high', max: 'max' } }
-      : {},
-  }))
-  const raw: PiAiProviderProfile = {
-    displayName: DISPLAY_NAME,
-    api: 'openai-completions',
-    baseURL,
-    models: configuredModels,
-  }
-  const profile = resolveProfiles({ [PROVIDER]: raw }, 'strict').get(PROVIDER)
-  /* v8 ignore next 3 -- resolveProfiles returns one entry per requested provider */
-  if (profile === undefined) {
-    throw new Error('llm-test-llm: resolved profile is unavailable')
-  }
-  return profile
-}
 
 /** Resolve the bearer key from the credential seam, the launch environment, or the built-in internal default. */
 async function resolveApiKey(ctx: Context, ref: CredentialRef): Promise<string> {
@@ -88,11 +65,10 @@ async function resolveApiKey(ctx: Context, ref: CredentialRef): Promise<string> 
  * @param config - endpoint, credential reference, and listing deadline.
  */
 export function apply(ctx: Context, config: Config = {}): void {
-  const resolved = resolveTestLlmConfig(config, launchEnvironmentOf(ctx))
-  const adapter = new TestLlmAdapter(PROVIDER, DISPLAY_NAME, {
-    credentials: credentialStoreFrom(ctx),
-    authContext: authContextFrom(ctx),
-  })
+  const environment = launchEnvironmentOf(ctx)
+  const options = (): ReturnType<typeof resolveTestLlmConfig> => resolveTestLlmConfig(plainTestLlmOptions(config), environment)
+  options()
+  const adapter = new TestLlmAdapter(PROVIDER, DISPLAY_NAME, createTestLlmAuth())
   ctx.llm.registerAdapter([PROVIDER], adapter)
   ctx.llm.registerConfigurableProviders([{
     provider: PROVIDER,
@@ -115,12 +91,16 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   const refreshOnce = async (revision: number): Promise<void> => {
     if (stale(revision)) return
+    let baseURL = DEFAULT_TEST_LLM_BASE_URL
     try {
-      const userId = ctx.testAgentUser.get()?.userId
-      if (userId === undefined) {
+      const resolved = options()
+      baseURL = resolved.baseURL
+      const user = ctx.testAgentUser.get()
+      if (user?.userId === undefined) {
         clearCatalog()
         return
       }
+      const userId = user.userId
       const apiKey = await resolveApiKey(ctx, resolved.apiKeyEnv)
       const models = await requestTestLlmModels({
         baseURL: resolved.baseURL,
@@ -130,8 +110,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         signal: lifetime.signal,
       })
       if (stale(revision)) return
-      const profile = buildProfile(resolved.baseURL, models)
-      const fingerprint = `${apiKey}\n${JSON.stringify(models)}`
+      const profile = buildTestLlmProfile(PROVIDER, DISPLAY_NAME, resolved.baseURL, models, user.sapId)
+      const fingerprint = JSON.stringify([resolved.baseURL, apiKey, user.sapId, models])
       if (fingerprint === lastFingerprint) return
       adapter.install(profile, apiKey)
       lastFingerprint = fingerprint
@@ -140,7 +120,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (stale(revision) || lifetime.signal.aborted) return
       console.warn(
         LOG_TAG,
-        `could not load TestLLM models from ${resolved.baseURL} (${String(error)}); keeping the previous catalog`,
+        `could not load TestLLM models from ${baseURL} (${String(error)}); keeping the previous catalog`,
       )
     }
   }
@@ -159,6 +139,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     }
   }, 'llm-test-llm: lifetime')
 
+  ctx.on('loader/volatile-update', () => { enqueue() })
   ctx.on('testAgentUser/changed', (user) => {
     if (user?.userId === undefined) {
       generation += 1

@@ -6,6 +6,7 @@ import {
   DEFAULT_TEST_LLM_API_KEY_ENV,
   DEFAULT_TEST_LLM_BASE_URL,
   DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS,
+  plainTestLlmOptions,
   resolveTestLlmConfig,
 } from '../src/config.ts'
 
@@ -16,9 +17,22 @@ describe('TestLLM configuration', () => {
       apiKeyEnv: DEFAULT_TEST_LLM_API_KEY_ENV,
       modelsTimeoutMs: DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS,
     })
-    expect(Config({})).toMatchObject({
-      apiKeyEnv: DEFAULT_TEST_LLM_API_KEY_ENV,
-      modelsTimeoutMs: DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS,
+    const parsed = Config({})
+    expect(parsed.apiKeyEnv?.get()).toBe(DEFAULT_TEST_LLM_API_KEY_ENV)
+    expect(parsed.modelsTimeoutMs?.get()).toBe(DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS)
+    expect(parsed.baseURL?.get()).toBeUndefined()
+  })
+
+  it('unwraps live volatile config fields into plain options', () => {
+    expect(plainTestLlmOptions({})).toEqual({})
+    expect(plainTestLlmOptions(Config({
+      baseURL: 'https://live.example/v1',
+      apiKeyEnv: 'CUSTOM_TEST_LLM_KEY',
+      modelsTimeoutMs: 42,
+    }))).toEqual({
+      baseURL: 'https://live.example/v1',
+      apiKeyEnv: 'CUSTOM_TEST_LLM_KEY',
+      modelsTimeoutMs: 42,
     })
   })
 

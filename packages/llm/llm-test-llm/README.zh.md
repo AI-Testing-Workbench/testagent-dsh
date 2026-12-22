@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-`dsh-base` 组合包已挂载此插件。它注入 `ctx.testAgentUser`，因此当该服务解析出用户后，插件使用配置的 bearer key 请求 `GET {baseURL}/models?user_id={userId}`，并把返回的模型注册到 `test-llm` 下。网关省略 `Economy` 模型时，响应总会补齐该模型。没有已登录用户时，路由不公布模型，模型请求以 `MISSING_CREDENTIAL` 失败。
+`dsh-base` 组合包已挂载此插件。它注入 `ctx.testAgentUser`，因此当该服务解析出用户后，插件使用配置的 bearer key 请求 `GET {baseURL}/models?user_id={userId}`，并把返回的模型注册到 `test-llm` 下。网关省略 `Economy` 模型时，响应总会补齐该模型。没有已登录用户时，路由不公布模型，模型请求以 `MISSING_CREDENTIAL` 失败。每次聊天补全请求都会在已登录用户有 SAP id 时加入 `user: <sapId>`，并加入 `tags: ["test-design"]`，与 Kilo TestLLM 的请求元数据一致。 <!-- test-workbench_change -->
 
 列表请求和模型调用都使用内部 TestLLM 网关 bearer key。`baseURL` 默认先取启动环境中的 `TEST_LLM_BASE_URL`，再取内部网关；`apiKeyEnv` 默认取 `TEST_LLM_API_KEY`，未设置时回退到内置内部密钥。模型列表读取凭据接口和启动环境，不向其写入。
 

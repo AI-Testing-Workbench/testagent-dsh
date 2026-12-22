@@ -1,5 +1,6 @@
 // test-workbench_change - new file
 /** Built-in TestLLM provider configuration and endpoint resolution. */
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
@@ -20,19 +21,45 @@ export const DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS = 5_000
 /** Plugin configuration for the built-in TestLLM model route. */
 export interface Config {
   /** OpenAI-compatible API base URL; defaults to `TEST_LLM_BASE_URL` or the internal TestLLM gateway. */
-  baseURL?: string
+  baseURL?: Volatile<string | undefined>
   /** Credential reference holding the bearer key; defaults to `TEST_LLM_API_KEY`. */
-  apiKeyEnv?: string
+  apiKeyEnv?: Volatile<string>
   /** Deadline of one model listing request in milliseconds. */
+  modelsTimeoutMs?: Volatile<number>
+}
+
+/** Plain TestLLM configuration values used by endpoint resolution. */
+export interface TestLlmOptions {
+  /** OpenAI-compatible API base URL, when configured. */
+  baseURL?: string
+  /** Credential reference holding the bearer key, when configured. */
+  apiKeyEnv?: string
+  /** Model listing timeout in milliseconds, when configured. */
   modelsTimeoutMs?: number
 }
 
 /** Schemastery validation for {@link Config}. */
-export const Config: z<Config> = z.object({
-  baseURL: z.string(),
-  apiKeyEnv: z.string().default(DEFAULT_TEST_LLM_API_KEY_ENV),
-  modelsTimeoutMs: z.number().step(1).min(1).default(DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS),
+export const Config = z.object({
+  baseURL: z.string().volatile(),
+  apiKeyEnv: z.string().default(DEFAULT_TEST_LLM_API_KEY_ENV).volatile(),
+  modelsTimeoutMs: z.number().step(1).min(1).default(DEFAULT_TEST_LLM_MODELS_TIMEOUT_MS).volatile(),
 })
+
+/**
+ * Read the current plain values behind a live TestLLM Config.
+ * @param config - live plugin configuration whose fields are volatile references.
+ * @returns detached plain options for one configuration generation.
+ */
+export function plainTestLlmOptions(config: Config): TestLlmOptions {
+  const baseURL = config.baseURL?.get()
+  const apiKeyEnv = config.apiKeyEnv?.get()
+  const modelsTimeoutMs = config.modelsTimeoutMs?.get()
+  return {
+    ...baseURL === undefined ? {} : { baseURL },
+    ...apiKeyEnv === undefined ? {} : { apiKeyEnv },
+    ...modelsTimeoutMs === undefined ? {} : { modelsTimeoutMs },
+  }
+}
 
 /** Validated TestLLM route facts used by the provider lifecycle. */
 export interface ResolvedTestLlmConfig {
@@ -63,10 +90,10 @@ function normalizeBaseURL(value: string): string {
  * @param config - plugin configuration that may omit defaults.
  * @param environment - launch environment consulted for `TEST_LLM_BASE_URL`.
  * @returns the validated endpoint, credential reference, and listing deadline.
- * @throws Error `INVALID_CONFIG` conditions for invalid endpoint, credential reference, or timeout.
+ * @throws Error for invalid endpoint, credential reference, or timeout.
  */
 export function resolveTestLlmConfig(
-  config: Config = {},
+  config: TestLlmOptions = {},
   environment?: LaunchEnvironmentSnapshot,
 ): ResolvedTestLlmConfig {
   const environmentBaseURL = environment?.get('TEST_LLM_BASE_URL')?.value

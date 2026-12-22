@@ -32,7 +32,8 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@deepseek-ai/schemastery": "workspace:~",
+    "@earendil-works/pi-ai": "^1.10.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

@@ -33,10 +33,6 @@ export { PiAiAdapter } from './adapter.ts'
 export type { PiAiAdapterOptions } from './adapter.ts'
 export type { PiAiRequestHeaderContext } from './types.ts'
 export { Config } from './config.ts'
-// test-workbench_change start
-export { authContextFrom, credentialStoreFrom } from './auth.ts'
-export { resolveProfiles } from './config.ts'
-// test-workbench_change end
 export type {
   Options,
   PiAiCompatProfile,
