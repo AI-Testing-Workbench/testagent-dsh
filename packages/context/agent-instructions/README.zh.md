@@ -37,7 +37,7 @@ kind: "package-reference"
 
 默认设置适合典型检出：`.git` 标记项目根目录，`AGENTS.md` 与 `CLAUDE.md` 是基础候选，`AGENTS.local.md` 与 `CLAUDE.local.md` 是叠加的本地 overlay。只有 `maxBytes` 必填——它在每条渲染消息内分别限制用户全局指令链与项目指令链，让每个部署显式选择自己的提示词预算；同时包含两条链的消息最多为 `maxBytes` 的两倍。
 
-存放用户全局 `AGENTS.md` 的 harness home 属于进程策略，而不是配置行：该插件通过 `@deepseek-ai/dsh-home-paths` 解析 `$DSH_HOME` 或 `~/.dsh`，因此指令加载始终读取进程 home。共享 agents 根目录同样如此解析：`$DSH_AGENTS_HOME` 或 `~/.agents`。残留的 `dshHome` 与 `agentsHome` 配置行字段会被忽略。
+存放用户全局 `AGENTS.md` 的 harness home 属于进程策略，而不是配置行：该插件通过 `@deepseek-ai/dsh-home-paths` 解析 `$DSH_HOME` 或 `~/.testagent-dsh`，因此指令加载始终读取进程 home。共享 agents 根目录同样如此解析：`$DSH_AGENTS_HOME` 或 `~/.agents`。残留的 `dshHome` 与 `agentsHome` 配置行字段会被忽略。
 
 只有确认项目根标记不存在时，项目根发现才会继续上溯。权限或 I/O 失败会停止发现，并抛出宿主或文件系统提供方的原始错误，而不会选择祖先项目。
 
@@ -139,7 +139,7 @@ export interface Config {
 <system-reminder>
 The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.
 
-Instructions from: ~/.dsh/AGENTS.md
+Instructions from: ~/.testagent-dsh/AGENTS.md
 
 <user-global-instructions>
 
@@ -224,7 +224,7 @@ The previously loaded instructions from this file no longer apply.
 - **去重在同一候选组内基于内容**：候选只有在去除首尾空白后字节完全一致时才折叠。用户全局文件共享同一个组，顺序依次为 harness home、共享根目录，然后是作为 agent 唯一机器的执行宿主上的家目录文件，因此较晚的文件会折叠在内容一致的较早文件之后；同级项目候选同样折叠，而从 `AGENTS.md` 漂移的独立副本则会与它一起完整加载。预算保留内容的重复候选仍参与对账：保留的候选一旦改变或消失，它就会重新可见。未改变的隐藏重复项（包括因重复而从可见状态移除的文件）使用缓存元数据，不重新读取内容。
 - **同一候选组共享失败命运**：组内任一候选（包括隐藏的重复项）的元数据或内容无法读取时，整个组在该轮保留最后一次成功状态。因此共享 agents 根目录不可读时，harness home 的变更通知也会推迟到之后某一轮同时观测到两个根目录时；执行宿主上的家目录文件不可读或过大时，本机用户全局文件的变更通知也会推迟。
 - **执行宿主的家目录文件跟随它报告的家目录**：它们是该宿主的守护进程所报告家目录下的 `.dsh/AGENTS.md` 与 `.agents/AGENTS.md`；不读取该宿主上的 `$DSH_HOME` 与 `$DSH_AGENTS_HOME`。
-- **本机用户全局文件的标题可能被理解为执行宿主上的路径**：选中的执行宿主是 agent 唯一的机器时，本机文件保留 `~/.dsh/AGENTS.md` 这样的标题。在该宿主上，同一路径指向该宿主自己的文件，而该文件在内容不同时以其绝对路径单独出现；模型无法在该宿主上读取或编辑本机的那个文件。
+- **本机用户全局文件的标题可能被理解为执行宿主上的路径**：选中的执行宿主是 agent 唯一的机器时，本机文件保留 `~/.testagent-dsh/AGENTS.md` 这样的标题。在该宿主上，同一路径指向该宿主自己的文件，而该文件在内容不同时以其绝对路径单独出现；模型无法在该宿主上读取或编辑本机的那个文件。
 - **标题标明的宿主可能不是选中的宿主**：模型可以切换宿主时，切换宿主后仍留在上下文中的指令保留发送时所用的标题。选中的检出目录中内容相同的文件不会被指名。
 - **字节预算省略在加载基线时决定**：所在指令链的预算从基线中丢弃的候选及其内容重复项不再被探测，直到再次加载基线，即加载完整替代基线时、恢复时，或切换宿主之后。此时该切换会添加在选中的检出目录中能放进预算的文件，并把不再能放进预算的文件报告为已移除，不带预算通知。
 - **Symlink 指令文件会跨越信任边界跟随**：最终组件是 symlink 的候选文件会被解析并加载其目标，因此克隆仓库可以将树外文件内容呈现为较低优先级的工作区指引（它绝不覆盖 system、developer 或用户直接下达的指令）。加载不受信任仓库时，请用文件系统策略门禁或 OS 沙箱限制 `ctx.fs`。
