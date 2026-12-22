@@ -33,8 +33,8 @@ Mount the plugin in a composition that should know the enterprise TestAgent user
 - name: '@deepseek-ai/dsh-testagent-user'
   config:
     userFile: /absolute/path/external-user.json
-    authBaseUrl: https://testhub.paas.cmbchina.cn
-    gatewayBaseUrl: https://testhub-gateway.paas.cmbchina.cn
+    authBaseUrl: https://auth.example.test
+    gatewayBaseUrl: https://gateway.example.test
     pollIntervalMs: 3000
     loginTimeoutMs: 300000
     autoLogin: true

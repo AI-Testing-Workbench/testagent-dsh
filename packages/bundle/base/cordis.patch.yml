@@ -572,4 +572,8 @@
     # Enterprise TestAgent user login and TESTAGENT_USER_* environment injection.
     - id: testAgentUser
       name: '@deepseek-ai/dsh-testagent-user'
+
+    # Built-in TestLLM provider backed by the signed-in enterprise TestAgent user.
+    - id: llm-test-llm
+      name: '@deepseek-ai/dsh-llm-test-llm'
     # test-workbench_change end

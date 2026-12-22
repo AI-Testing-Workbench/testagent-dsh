@@ -13,7 +13,7 @@ import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
-import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'
+import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices, SIGNED_IN_PROVIDERS } from './store.ts' // test-workbench_change
 import type { ModelsSettingsStore, ProviderRow } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
@@ -209,7 +209,7 @@ export async function removeProviderProfile(
  * @returns whether to render the setup card.
  */
 export function needsSetup(row: ProviderRow, anyUsable: boolean): boolean {
-  if (anyUsable || row.entry.provider === 'deepseek-account') return false
+  if (anyUsable || SIGNED_IN_PROVIDERS.has(row.entry.provider)) return false // test-workbench_change
   if (row.entry.settingsPath.length > 0 || row.adapterNs !== row.entry.settingsNs) return false
   return row.credential?.configured !== true
 }
@@ -522,8 +522,9 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   {row.entry.declared === true
                     ? <span className={styles['rowTag']}>{t('customTag')}</span>
                     : null}
-                  {/* The store keeps the account row only while the account lists models. */}
-                  {row.entry.provider === 'deepseek-account'
+                  {/* test-workbench_change start */}
+                  {/* The store keeps signed-in provider rows only while they list models. */}
+                  {SIGNED_IN_PROVIDERS.has(row.entry.provider)
                     ? (
                       <span className={styles['accountStatus']}>
                         <span className={`${styles['credentialDot']} ${styles['credentialDotConfigured']}`} aria-hidden="true" />
@@ -531,6 +532,7 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                       </span>
                     )
                     : null}
+                  {/* test-workbench_change end */}
                   {credentialConfigured
                     ? (
                       <span
@@ -553,8 +555,10 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                 <span className={styles['rowActions']}>
                   {/* The account catalog comes from the account listing; its model overrides live in cordis.patch.yml.
                       An open card is dismissed by its own Cancel. */}
-                  {row.entry.provider === 'deepseek-account' || open
+                  {/* test-workbench_change start */}
+                  {SIGNED_IN_PROVIDERS.has(row.entry.provider) || open
                     ? null
+                    // test-workbench_change end
                     : (
                       <button
                         type="button"

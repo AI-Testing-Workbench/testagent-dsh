@@ -19,6 +19,17 @@ import type { SettingsSchemaOperations } from './schema-operations.ts'
 /** Row id of the pi-ai adapter, whose `providers` dict holds the pi-ai routes that the page adds and edits. */
 export const PI_AI_ADAPTER_NS = 'llm-pi-ai'
 
+// test-workbench_change start
+/** Provider routes whose models come from a signed-in account rather than page configuration. */
+export const SIGNED_IN_PROVIDERS: ReadonlySet<string> = new Set(['deepseek-account', 'test-llm'])
+/** Display priority of signed-in and official provider routes. */
+const PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
+  'test-llm': 0,
+  'deepseek-account': 1,
+  'deepseek-official': 2,
+}
+// test-workbench_change end
+
 /**
  * Path of a route's profile in the pi-ai adapter's own form. Any route key
  * walks a dict schema to the same profile node, so the path names one that
@@ -71,7 +82,7 @@ export interface ProviderDirectoryEntry {
  * Join declared configurable providers with the currently registered routes.
  * @param registered - live provider routes in registration order.
  * @param directory - declared configurable providers in declaration order.
- * @returns account and official routes first, then other routes in their original order.
+ * @returns signed-in and official routes first, then other routes in their original order.
  */
 export function joinProviderDirectory(
   registered: readonly LlmProviderInfo[],
@@ -101,9 +112,10 @@ export function joinProviderDirectory(
       active: true,
     })
   }
+  // test-workbench_change start
   return rows.toSorted((left, right) =>
-    (left.provider === 'deepseek-account' ? 0 : left.provider === 'deepseek-official' ? 1 : 2)
-      - (right.provider === 'deepseek-account' ? 0 : right.provider === 'deepseek-official' ? 1 : 2))
+    (PROVIDER_PRIORITY[left.provider] ?? 3) - (PROVIDER_PRIORITY[right.provider] ?? 3))
+  // test-workbench_change end
 }
 
 /** One provider row the page renders. */
@@ -297,19 +309,25 @@ export class ModelsSettingsStore {
         configured,
         removable,
         adapterNs: namespace === undefined ? entry.settingsNs : adapterNsOf(namespace, namespaces.get(PI_AI_ADAPTER_NS), this.schema),
-        apiKeyEnv: entry.provider === 'deepseek-account' ? undefined : apiKeyEnvOf(namespace, entry.settingsPath, this.schema),
+        // test-workbench_change start
+        apiKeyEnv: SIGNED_IN_PROVIDERS.has(entry.provider) ? undefined : apiKeyEnvOf(namespace, entry.settingsPath, this.schema),
+        // test-workbench_change end
         credential: undefined,
       }
     })
-    if (rows.some(row => row.entry.provider === 'deepseek-account')) {
+    // test-workbench_change start
+    if (rows.some(row => SIGNED_IN_PROVIDERS.has(row.entry.provider))) {
       const catalog = await this.ctx.remote.models.catalog()
       for (const row of rows) {
-        if (row.entry.provider === 'deepseek-account') row.accountAvailable = catalog.ok
-          && catalog.value.groups.some(group => group.id === 'deepseek-account' && group.models.length > 0)
+        if (SIGNED_IN_PROVIDERS.has(row.entry.provider)) row.accountAvailable = catalog.ok
+          && catalog.value.groups.some(group => group.id === row.entry.provider && group.models.length > 0)
       }
     }
-    const refs = [...new Set(rows.filter(row => row.entry.provider !== 'deepseek-account').flatMap(row =>
+    // test-workbench_change end
+    // test-workbench_change start
+    const refs = [...new Set(rows.filter(row => !SIGNED_IN_PROVIDERS.has(row.entry.provider)).flatMap(row =>
       row.apiKeyEnv === undefined ? [deriveKeyRef(row.entry.provider), ...row.entry.nativeAuth?.env ?? []] : [row.apiKeyEnv]))]
+    // test-workbench_change end
     const credentials: Record<string, CredentialInfo> = {}
     let credentialError: string | null = null
     // credentials.describe accepts at most 64 references per request.
@@ -327,8 +345,10 @@ export class ModelsSettingsStore {
       s.error = null
       s.credentialError = credentialError
       s.writable = writable
-      s.rows = rows.filter(row => row.entry.provider !== 'deepseek-account' || row.accountAvailable === true).map((row) => {
-        if (row.entry.provider === 'deepseek-account') return row
+      // test-workbench_change start
+      s.rows = rows.filter(row => !SIGNED_IN_PROVIDERS.has(row.entry.provider) || row.accountAvailable === true).map((row) => {
+        if (SIGNED_IN_PROVIDERS.has(row.entry.provider)) return row
+        // test-workbench_change end
         const named = row.apiKeyEnv === undefined ? undefined : credentials[row.apiKeyEnv]
         const derived = row.apiKeyEnv !== undefined ? undefined : credentials[deriveKeyRef(row.entry.provider)]
         return {
@@ -377,7 +397,9 @@ export class ModelsSettingsStore {
  */
 export function providerUsable(row: ProviderRow): boolean {
   if (!row.entry.active) return false
-  if (row.entry.provider === 'deepseek-account') return row.accountAvailable === true
+  // test-workbench_change start
+  if (SIGNED_IN_PROVIDERS.has(row.entry.provider)) return row.accountAvailable === true
+  // test-workbench_change end
   if (row.apiKeyEnv === undefined) return true
   return row.credential?.configured === true
 }

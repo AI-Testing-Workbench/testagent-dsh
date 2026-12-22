@@ -3196,6 +3196,22 @@ it('renders the localized account row as signed in without an edit action', asyn
   expect(within(item).queryByText(en.edit)).toBeNull()
 })
 
+// test-workbench_change start
+it('renders the TestLLM row as signed in without an edit action', async () => {
+  const scripted = scriptedFace({})
+  const { controller } = await mountFace(scripted)
+  const row = controller.store.getSnapshot().rows[0]!
+  await act(async () => { controller.store.update((state) => {
+    state.rows = [...state.rows, {
+      ...row, accountAvailable: true, entry: { ...row.entry, provider: 'test-llm', displayName: 'TestLLM' },
+    }]
+  }) })
+  const item = screen.getByText('TestLLM').closest('li')!
+  expect(within(item).getByText(en.accountSignedIn)).toBeTruthy()
+  expect(within(item).queryByText(en.edit)).toBeNull()
+})
+// test-workbench_change end
+
 it.each([es, fr, de, ru, pt])('keeps capacity examples in translated validation messages parseable', (dictionary) => {
   for (const [key, examples] of [
     ['modelContextInvalid', ['131072', '256K', '1M']],

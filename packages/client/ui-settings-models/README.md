@@ -31,7 +31,7 @@ The section title and introduction form one group above the provider list. Expan
 
 Saving credentials or a custom provider preserves the selected model. The user can select an available model from the composer.
 
-DeepSeek Account appears first and DeepSeek API second in the provider list; third-party providers retain their directory order.
+TestLLM appears first, followed by DeepSeek Account and DeepSeek API, in the provider list; third-party providers retain their directory order. <!-- test-workbench_change -->
 
 Open the Models page from the Settings navigation to see every configured provider as a row. A whole-section provider whose key is not configured anywhere renders as its open setup card instead, but only in the first-run posture and only until the user closes that card. Each card kind owns its own open state, so closing one never discards a draft in another. An edited row becomes the editing surface under its own name: it shows the Provider ID beside the name when the two differ, offers no second **Edit**, and closes through **Cancel**.
 
@@ -85,7 +85,7 @@ After the versioned notice step completes, the DeepSeek step projects first-run 
 
 The section declares two seats for plugins distributed outside this repository, typed in [`src/client/slot-contract.ts`](src/client/slot-contract.ts) and exported from `./client`. `settings.models.provider-card` (keyed) renders inside every card that shows a directory row — a saved row's card, its first-run setup posture, and the add-provider draft — dispatched with the namespace of the adapter that serves the row as `entryKey` (the row's `settingsNs`, or `llm-pi-ai` for a pi-ai provider row, which is a namespace of its own) and owner props carrying the row's `ConfigurableProviderView`, its configured state, and its confirmed api-key credential state, so one registration under an adapter family's namespace receives every card of that family, hand-declared routes included; the hand-declared draft card has no directory row yet and dispatches nothing until saved. `settings.models.footer` (list) renders after the rows and the add controls. A registrant activates through `ctx.slots.inject` with a type-only import of this package's `/client` entry; without registrants both seats render nothing.
 
-The Models page includes **DeepSeek Account** (`deepseek-account`, **DeepSeek 账号** in Chinese). The row shows a **Signed in** status and offers no editor: the account listing supplies its models, and [model overrides](../../llm/llm-deepseek-account/README.md#use-this-package) live in `cordis.patch.yml`. The account row is hidden when its available model catalog is empty, including before sign-in and after sign-out; it returns when account models become available.
+The Models page includes **DeepSeek Account** (`deepseek-account`, **DeepSeek 账号** in Chinese). The row shows a **Signed in** status and offers no editor: the account listing supplies its models, and [model overrides](../../llm/llm-deepseek-account/README.md#use-this-package) live in `cordis.patch.yml`. The account row is hidden when its available model catalog is empty, including before sign-in and after sign-out; it returns when account models become available. The built-in **TestLLM** route (`test-llm`) follows the same signed-in row pattern: its TestAgent user listing supplies its models, it has no page editor, and it is hidden while that listing is unavailable. <!-- test-workbench_change -->
 
 -----
 

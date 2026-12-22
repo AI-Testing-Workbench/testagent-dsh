@@ -336,6 +336,7 @@
     { "path": "./packages/llm/llm-deepseek" },
     { "path": "./packages/llm/llm-deepseek-api-key" },
     { "path": "./packages/llm/llm-deepseek-account" },
+    { "path": "./packages/llm/llm-test-llm" }, // test-workbench_change
     { "path": "./packages/llm/llm-pi-ai" },
     { "path": "./packages/experimental/llm-mock" },
     { "path": "./packages/shell/bash-local" },

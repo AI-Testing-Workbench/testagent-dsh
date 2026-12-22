@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "TestLLM",
+    "description": "Используйте встроенные модели TestLLM, доступные вошедшему пользователю TestAgent."
+  }
+}

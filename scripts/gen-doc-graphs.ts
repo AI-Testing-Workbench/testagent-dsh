@@ -695,7 +695,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     title: 'TestAgent enterprise user',
     mode: 'service',
     implementations: [],
-    consumers: [],
+    consumers: ['llm-test-llm'],
     note: 'Resolves the enterprise TestAgent user from environment and external-user.json, runs the interactive sign-in when needed, and owns TESTAGENT_USER_* environment injection.',
     // test-workbench_change end
   },

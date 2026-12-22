@@ -1260,6 +1260,21 @@ it('places account and official models before third-party models', async () => {
   await expect(`${names.join('\n')}\n`).toMatchFileSnapshot('./expected/account-first.txt')
 })
 
+// test-workbench_change start
+it('places TestLLM models before account and official models', async () => {
+  const groups = ['custom', 'deepseek-official', 'deepseek-account', 'test-llm'].map(id => ({
+    id, name: id, models: [{ id: `${id}-1`, name: `${id}-1` }],
+  }))
+  const directory = createSnapshotStore<ModelDirectoryState>(state({ current: null, groups }))
+  render(<ModelSelect {...responsiveHooks()} renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+    resolveText={resolveText} select={vi.fn()} t={t} />)
+  fireEvent.click(screen.getByRole('button', { name: '请选择模型' }))
+  expect(screen.getAllByRole('menuitemradio').map(row => row.textContent)).toEqual([
+    'test-llm-1', 'deepseek-account-1', 'deepseek-official-1', 'custom-1',
+  ])
+})
+// test-workbench_change end
+
 it.each([en, zh])('localizes the account group while preserving external names', (copy) => {
   const groups = ['deepseek-account', 'custom'].map(id => ({
     id, name: id === 'deepseek-account' ? 'DeepSeek Account' : 'My Gateway',

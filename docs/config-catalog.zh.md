@@ -3465,6 +3465,27 @@ export type Config = Readonly<Record<string, never>>
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-retry -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-llm-test-llm -->
+<a id="deepseek-aidsh-llm-test-llm"></a>
+
+## `@deepseek-ai/dsh-llm-test-llm`
+
+- `inject`: `llm` · `testAgentUser`
+- `source`: [`packages/llm/llm-test-llm/src/config.ts`](../packages/llm/llm-test-llm/src/config.ts)
+
+```ts config-catalog
+/** Plugin configuration for the built-in TestLLM model route. */
+export interface Config {
+  /** OpenAI-compatible API base URL; defaults to `TEST_LLM_BASE_URL` or the internal TestLLM gateway. */
+  baseURL?: string
+  /** Credential reference holding the bearer key; defaults to `TEST_LLM_API_KEY`. */
+  apiKeyEnv?: string
+  /** Deadline of one model listing request in milliseconds. */
+  modelsTimeoutMs?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-test-llm -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-lsp-stdio -->
 <a id="deepseek-aidsh-lsp-stdio"></a>
 

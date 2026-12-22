@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/llm/llm-test-llm/README.md
+/:
+  en: 4aa8ed2831345b24
+  zh: b773528d1ee122ce
+/deepseek-ai-dsh-llm-test-llm:
+  en: 66fe57223d5ca06c
+  zh: 7aca19186408aa7e
+/deepseek-ai-dsh-llm-test-llm/summary:
+  en: 353d161b074135b4
+  zh: 8c32b6305745afaa
+/deepseek-ai-dsh-llm-test-llm/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 364c80ee00a374ff
+/deepseek-ai-dsh-llm-test-llm/use-this-package:
+  en: af677efb696dc286
+  zh: 212272314bd80da0
+/deepseek-ai-dsh-llm-test-llm/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: c8011788e17a2cd6
+/deepseek-ai-dsh-llm-test-llm/understand-the-implementation/design-philosophy:
+  en: e11645b12e5521ed
+  zh: 8b203046715c5675
+/deepseek-ai-dsh-llm-test-llm/understand-the-implementation/source-map:
+  en: 802b1a6815c09b6c
+  zh: c79ef7279a2bddbf
+/deepseek-ai-dsh-llm-test-llm/further-exploration:
+  en: f3c47b27e0e7ca93
+  zh: 3b46b308cc51eb4c
+/deepseek-ai-dsh-llm-test-llm/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-llm-test-llm/model-experience/authenticated-model-requests:
+  en: 5cf024f0d3370159
+  zh: ed480db8f348a42f
+/deepseek-ai-dsh-llm-test-llm/model-experience/authenticated-model-requests/what-the-model-sees:
+  en: e3a24204b4511c13
+  zh: ad4ae127c0061c03
+/deepseek-ai-dsh-llm-test-llm/model-experience/authenticated-model-requests/token-effect:
+  en: b42a60abdf28a3cb
+  zh: 6b40800e8a1f35af
+/deepseek-ai-dsh-llm-test-llm/model-experience/authenticated-model-requests/kv-cache-effect:
+  en: 97767811a22ad9ad
+  zh: 87dcb8489fbda5c2
+/deepseek-ai-dsh-llm-test-llm/known-limitations-and-deferred-work:
+  en: 2f7028199f96bbf3
+  zh: d1e24da66c270aec
+/deepseek-ai-dsh-llm-test-llm/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

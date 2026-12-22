@@ -49,6 +49,17 @@ it('places account and official before third-party providers', () => {
   expect(directory.map(row => row.provider)).toEqual(providers)
 })
 
+// test-workbench_change start
+it('places TestLLM before account and official providers', () => {
+  const providers = ['custom', 'deepseek-official', 'deepseek-account', 'test-llm']
+  const directory = providers.map(provider => ({
+    provider, displayName: provider, settingsNs: 'fixture', settingsPath: [],
+  }))
+  expect(joinProviderDirectory([], directory).map(row => row.provider))
+    .toEqual(['test-llm', 'deepseek-account', 'deepseek-official', 'custom'])
+})
+// test-workbench_change end
+
 let nextRpc = 0
 function ok<T>(value: T): RpcResponse<T> {
   return { rpcId: `r-${nextRpc++}` as never, result: { ok: true, value } }
@@ -103,10 +114,22 @@ const NAMESPACES = [
     secrets: [],
     revision: 0,
   },
+  // test-workbench_change start
+  {
+    ns: 'llm-test-llm',
+    schema: {},
+    value: { baseURL: 'https://base' },
+    base: { baseURL: 'https://base' },
+    autoGenerate: true, applies: 'live' as const,
+    secrets: [],
+    revision: 0,
+  },
+  // test-workbench_change end
 ]
 
 function api(overrides: {
   accountAvailable?: boolean
+  accountProvider?: string // test-workbench_change
   providers?: () => Promise<RpcResponse<{ providers: typeof DIRECTORY }>>
   describeSettings?: () => Promise<RemoteAnswer<{ writable: boolean; hasDocument: boolean; namespaces: SettingsNamespaceView[] }>>
   describeCredentials?: (refs: readonly string[]) => Promise<RemoteAnswer<Record<string, unknown>>>
@@ -132,7 +155,10 @@ function api(overrides: {
   }
   const face = {
     models: { catalog: async () => remoteOk({ groups: overrides.accountAvailable
-      ? [{ id: 'deepseek-account', models: [{ id: 'deepseek-flash' }] }] : [] }) },
+      ? [{
+        id: overrides.accountProvider ?? 'deepseek-account', // test-workbench_change
+        models: [{ id: 'deepseek-flash' }],
+      }] : [] }) },
     llm: {
       listProviders: () => mapProviderBatch(rows => rows
         .filter(row => row.active)
@@ -593,6 +619,28 @@ it.each([false, true])('uses account availability without asking for an API key:
   expect(store.store.getSnapshot().namespaces.get('llm-deepseek-account')?.ns).toBe('llm-deepseek-account')
   expect(seenRefs).toEqual([])
 })
+
+// test-workbench_change start
+it.each([false, true])('uses TestLLM user availability without asking for an API key: %s', async (accountAvailable) => {
+  const { ctx, mirror, seenRefs } = api({
+    accountAvailable,
+    accountProvider: 'test-llm',
+    providers: async () => ok({ providers: [{
+      provider: 'test-llm', displayName: 'TestLLM', settingsNs: 'llm-test-llm', settingsPath: [], active: true,
+    }] }),
+  })
+  const store = new ModelsSettingsStore(ctx, settingsSchema, mirror)
+  await store.load()
+  const rows = store.store.getSnapshot().rows
+  expect(rows).toHaveLength(accountAvailable ? 1 : 0)
+  if (accountAvailable) {
+    expect(rows[0]).toMatchObject({ accountAvailable: true, apiKeyEnv: undefined, credential: undefined })
+    expect(providerUsable(rows[0]!)).toBe(true)
+  }
+  expect(store.store.getSnapshot().namespaces.get('llm-test-llm')?.ns).toBe('llm-test-llm')
+  expect(seenRefs).toEqual([])
+})
+// test-workbench_change end
 
 it('removes the account row after sign-out and restores it after sign-in', async () => {
   const overrides = { accountAvailable: true, providers: async () => ok({ providers: [{

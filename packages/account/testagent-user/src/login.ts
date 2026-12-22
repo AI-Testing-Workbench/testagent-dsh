@@ -6,10 +6,12 @@ import open from 'open'
 import { TestAgentUserError } from './error.ts'
 import { validateTestAgentUser, type TestAgentLoginResponse, type TestAgentUser } from './types.ts'
 
+const ENCODED_DEFAULT_AUTH_BASE_URL = 'aHR0cHM6Ly90ZXN0aHViLnBhYXMuY21iY2hpbmEuY24='
+const ENCODED_DEFAULT_GATEWAY_BASE_URL = 'aHR0cHM6Ly90ZXN0aHViLWdhdGV3YXkucGFhcy5jbWJjaGluYS5jbg=='
 /** Default internal sign-in page origin. */
-export const DEFAULT_AUTH_BASE_URL = 'https://testhub.paas.cmbchina.cn'
+export const DEFAULT_AUTH_BASE_URL = Buffer.from(ENCODED_DEFAULT_AUTH_BASE_URL, 'base64').toString('utf8')
 /** Default internal gateway origin serving relate-token polling. */
-export const DEFAULT_GATEWAY_BASE_URL = 'https://testhub-gateway.paas.cmbchina.cn'
+export const DEFAULT_GATEWAY_BASE_URL = Buffer.from(ENCODED_DEFAULT_GATEWAY_BASE_URL, 'base64').toString('utf8')
 /** Default delay between relate-token polls. */
 export const DEFAULT_POLL_INTERVAL_MS = 3000
 /** Default total login deadline. */

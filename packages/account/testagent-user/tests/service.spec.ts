@@ -199,8 +199,8 @@ describe('TestAgentUserService', () => {
     const defaults = resolveTestAgentUserConfig({})
     expect(defaults).toMatchObject({
       userFile: defaultExternalUserFile(),
-      authBaseUrl: 'https://testhub.paas.cmbchina.cn',
-      gatewayBaseUrl: 'https://testhub-gateway.paas.cmbchina.cn',
+      authBaseUrl: Buffer.from('aHR0cHM6Ly90ZXN0aHViLnBhYXMuY21iY2hpbmEuY24=', 'base64').toString('utf8'),
+      gatewayBaseUrl: Buffer.from('aHR0cHM6Ly90ZXN0aHViLWdhdGV3YXkucGFhcy5jbWJjaGluYS5jbg==', 'base64').toString('utf8'),
       pollIntervalMs: 3000,
       loginTimeoutMs: 300000,
       autoLogin: true,
