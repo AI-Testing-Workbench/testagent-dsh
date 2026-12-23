@@ -7,7 +7,7 @@ import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
 import type { LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 
 /** Base64-encoded default internal TestLLM OpenAI-compatible gateway base URL. */
-const ENCODED_DEFAULT_TEST_LLM_BASE_URL = 'aHR0cHM6Ly90ZXN0LWxsbS5wbGF0Zm9ybS5jbWJjaGluYS5jbi92MQ=='
+const ENCODED_DEFAULT_TEST_LLM_BASE_URL = 'aHR0cDovL3Rlc3QtbGxtLnBsYXRmb3JtLmNtYmNoaW5hLmNuL3Yx'
 
 /** Default internal TestLLM OpenAI-compatible gateway base URL. */
 export const DEFAULT_TEST_LLM_BASE_URL = Buffer.from(ENCODED_DEFAULT_TEST_LLM_BASE_URL, 'base64').toString('utf8')

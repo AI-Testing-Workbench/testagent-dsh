@@ -33,7 +33,7 @@ kind: "package-reference"
 - id: llm-test-llm
   name: '@deepseek-ai/dsh-llm-test-llm'
   config:
-    baseURL: https://llm.example.test/v1
+    baseURL: http://llm.example.test/v1
     apiKeyEnv: TEST_LLM_API_KEY
     modelsTimeoutMs: 5000
 ```

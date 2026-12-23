@@ -12,6 +12,7 @@ import {
 
 describe('TestLLM configuration', () => {
   it('resolves the default endpoint, credential reference, and listing deadline', () => {
+    expect(DEFAULT_TEST_LLM_BASE_URL).toMatch(/^http:\/\//)
     expect(resolveTestLlmConfig()).toEqual({
       baseURL: DEFAULT_TEST_LLM_BASE_URL,
       apiKeyEnv: DEFAULT_TEST_LLM_API_KEY_ENV,
