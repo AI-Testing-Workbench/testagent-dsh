@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LlmError } from '@deepseek-ai/dsh-llm'
+import { TEST_LLM_USER_AGENT } from '../src/identity.ts'
 import { parseTestLlmModelListing, requestTestLlmModels, TEST_LLM_ECONOMY_MODEL_ID } from '../src/listing.ts'
 
 const servers: Server[] = []
@@ -76,7 +77,8 @@ describe('TestLLM model listing request', () => {
     expect(server.requests[0]?.url).toBe('/v1/models?user_id=user%201')
     expect(server.requests[0]?.headers.authorization).toBe('Bearer fixture-key')
     expect(server.requests[0]?.headers.accept).toBe('application/json')
-    expect(server.requests[0]?.headers['user-agent']).toMatch(/^deepseek-harness\//)
+    expect(server.requests[0]?.headers['user-agent']).toBe(TEST_LLM_USER_AGENT)
+    expect(TEST_LLM_USER_AGENT).toMatch(/^testagent\//)
   })
 
   it('reports HTTP and JSON failures with structured LLM errors', async () => {

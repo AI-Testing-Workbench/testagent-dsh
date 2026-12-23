@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import { TestLlmAdapter } from '../src/adapter.ts'
 import { createTestLlmAuth } from '../src/auth.ts'
+import { TEST_LLM_USER_AGENT } from '../src/identity.ts'
 import { buildTestLlmProfile } from '../src/profile.ts'
 
 const servers: Server[] = []
@@ -53,7 +54,12 @@ describe('TestLlmAdapter', () => {
   })
 
   it('streams through the installed OpenAI-compatible profile and clears it again', async () => {
-    const requests: Array<{ url: string | undefined; authorization: string | undefined; body: unknown }> = []
+    const requests: Array<{
+      url: string | undefined
+      authorization: string | undefined
+      userAgent: string | undefined
+      body: unknown
+    }> = []
     const server = createServer((request, response) => {
       const chunks: Buffer[] = []
       request.on('data', (chunk: Buffer) => { chunks.push(chunk) })
@@ -61,6 +67,7 @@ describe('TestLlmAdapter', () => {
         requests.push({
           url: request.url,
           authorization: request.headers.authorization,
+          userAgent: request.headers['user-agent'],
           body: JSON.parse(Buffer.concat(chunks).toString('utf8')),
         })
         response.writeHead(200, { 'content-type': 'text/event-stream' })
@@ -94,8 +101,10 @@ describe('TestLlmAdapter', () => {
     expect(requests[0]).toMatchObject({
       url: '/v1/chat/completions',
       authorization: 'Bearer secret-key',
+      userAgent: TEST_LLM_USER_AGENT,
       body: { model: 'm', stream: true, tags: ['test-design'] },
     })
+    expect(requests[1]?.userAgent).toBe(TEST_LLM_USER_AGENT)
     expect(requests[0]?.body).not.toHaveProperty('user')
     expect(requests[1]?.body).toMatchObject({
       model: 'm', stream: true, user: 'SAP-123', tags: ['test-design'],

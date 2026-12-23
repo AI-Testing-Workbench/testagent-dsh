@@ -2,9 +2,17 @@
 /** Build the pi-ai route profile owned by the built-in TestLLM provider. */
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
 import { createProvider } from '@earendil-works/pi-ai/models'
-import type { ApiKeyAuth, Model, ThinkingLevelMap } from '@earendil-works/pi-ai'
+import type {
+  ApiKeyAuth,
+  Model,
+  ProviderHeaders,
+  ProviderStreams,
+  SimpleStreamOptions,
+  ThinkingLevelMap,
+} from '@earendil-works/pi-ai'
 import { resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type { ResolvedPiAiProviderProfile } from '@deepseek-ai/dsh-llm-pi-ai'
+import { TEST_LLM_USER_AGENT } from './identity.ts'
 import type { TestLlmListedModel } from './listing.ts'
 
 const DEFAULT_CONTEXT_WINDOW = 1_000_000
@@ -22,6 +30,24 @@ const REASONER_LEVELS: ThinkingLevelMap = {
   high: 'high',
   xhigh: null,
   max: 'max',
+}
+
+function withTestLlmUserAgent(options: SimpleStreamOptions | undefined): SimpleStreamOptions {
+  const headers = (Object(options) as { headers?: ProviderHeaders }).headers
+  return {
+    ...options,
+    headers: { ...headers, 'user-agent': TEST_LLM_USER_AGENT },
+  }
+}
+
+/** Wrap the OpenAI-completions protocol so TestLLM replaces the harness attribution User-Agent. */
+function testLlmProviderStreams(): ProviderStreams {
+  const base = openAICompletionsApi()
+  return {
+    ...base,
+    streamSimple: (model, context, options) =>
+      base.streamSimple(model, context, withTestLlmUserAgent(options)),
+  }
 }
 
 /** Minimal API-key auth for the TestLLM provider; the adapter supplies the concrete key per request. */
@@ -81,7 +107,7 @@ export function buildTestLlmProfile(
       baseUrl: baseURL,
       auth: { apiKey: testLlmAuth(displayName) },
       models: piModels,
-      api: openAICompletionsApi(),
+      api: testLlmProviderStreams(),
     }),
     streamIdleTimeoutMs: DEFAULT_STREAM_IDLE_TIMEOUT_MS,
     maxRequestImageBytes: DEFAULT_MAX_REQUEST_IMAGE_BYTES,

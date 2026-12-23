@@ -1,6 +1,7 @@
 // test-workbench_change - new file
 /** TestLLM `/models` listing: authenticated request and entry decoding. */
 import { attributionHeaders, LlmError } from '@deepseek-ai/dsh-llm'
+import { TEST_LLM_USER_AGENT } from './identity.ts'
 
 /** One model advertised by the TestLLM gateway. */
 export interface TestLlmListedModel {
@@ -88,6 +89,7 @@ export async function requestTestLlmModels(options: {
         ...attributionHeaders(),
         accept: 'application/json',
         authorization: `Bearer ${options.apiKey}`,
+        'user-agent': TEST_LLM_USER_AGENT,
       },
     })
     text = await response.text()
