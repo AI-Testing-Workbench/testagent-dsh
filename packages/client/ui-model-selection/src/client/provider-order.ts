@@ -1,22 +1,22 @@
-/** Shared provider display order for the composer and command model pickers. */
+/** Display names and selectable model metadata shared by chat and settings. */
+import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 
 // test-workbench_change start
-/** Display priority of built-in providers; other providers keep their relative order after them. */
-const PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
-  'test-llm': 0,
-  'deepseek-account': 1,
-  'deepseek-official': 2,
+function priority(id: string): number {
+  if (id === 'test-llm') return 0
+  if (id === 'deepseek-account') return 1
+  if (id === 'deepseek-official') return 2
+  return 3
 }
 // test-workbench_change end
 
 /**
- * Put TestLLM, the account, and official providers first, preserving every other relative order.
- * @param groups - Provider groups in catalog order.
- * @returns a sorted copy; model order within each group is unchanged.
+ * Group models for a picker without dropping provider-advertised effort choices.
+ * @param groups - Host catalog with each model's advertised reasoning levels.
+ * @param accountName - Localized account label in the current UI language.
+ * @returns TestLLM, account, and API-key models first, retaining other providers' order and each model's effort order.
  */
-export function orderModelProviders<T extends { readonly id: string }>(groups: readonly T[]): T[] {
-  // test-workbench_change start
-  return groups.toSorted((left, right) =>
-    (PROVIDER_PRIORITY[left.id] ?? 3) - (PROVIDER_PRIORITY[right.id] ?? 3))
-  // test-workbench_change end
+export function pickerGroups(groups: readonly ModelProviderGroup[], accountName: string): ModelProviderGroup[] {
+  return groups.toSorted((a, b) => priority(a.id) - priority(b.id))
+    .map(group => group.id === 'deepseek-account' ? { ...group, name: accountName } : group)
 }
